@@ -62,6 +62,8 @@ import os
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mtick
+from pathlib import Path
 ```
 
 ### Load the data
@@ -120,13 +122,61 @@ print(f"Before dropping rows, df contains {df.shape[0]:,} rows.")
 ```
 
 
+### Set up configuration variables
+```{python}
+#| label: config-vars
+#| echo: true
+# Output directory for cleaned data and figures
+def here() -> Path:
+    """Return the directory of the current file, whether run as a script or in a notebook."""
+    try:                                   # Python script: __file__ is defined
+        return Path(__file__).resolve().parent
+    except NameError:
+        pass
+    try:                                   # VS Code notebook: VS Code sets this variable
+        return Path(__vsc_ipynb_file__).resolve().parent
+    except NameError:
+        pass
+    raise RuntimeError("Could not determine the location of the current file. Please specify the BASE directory directly.")
+
+BASE = here()
+out_dir = BASE / "data" / "clean"
+out_dir.mkdir(parents=True, exist_ok=True)
+
+
+# ---------- style ----------
+BLUE, ORANGE, GREY, LIGHTBLUE = "#257de0", "#f47230", "#9c9c9c", "#9dc8f7"
+TEXT, TEXT2, GRID = "#191919", "#666666", "#e6e6e6"
+plt.rcParams.update({
+    "font.family": "DejaVu Sans", "font.size": 10,
+    "axes.edgecolor": GRID, "axes.labelcolor": TEXT2, "axes.titlesize": 12,
+    "axes.titleweight": "bold", "axes.titlelocation": "left",
+    "axes.spines.top": False, "axes.spines.right": False,
+    "axes.grid": True, "grid.color": GRID, "grid.linewidth": 0.8,
+    "xtick.color": TEXT2, "ytick.color": TEXT2,
+    "legend.frameon": False, "axes.axisbelow": True, "figure.dpi": 150, "savefig.bbox": "tight",
+})
+SOURCE = "Source: London Airbnb listings snapshot, 17 Sep 2026."
+
+def footer(fig, extra=""):
+    fig.text(0.01, -0.02, SOURCE + (" " + extra if extra else ""),
+             fontsize=8, color=TEXT2, ha="left", va="top", wrap=True)
+
+def save(fig, name):
+  try:
+    fig.savefig(out_dir / name, facecolor="white")
+    plt.close(fig)
+    print(f"Saved figure '{name}', output directory: '{out_dir}'")
+  except Exception as e:
+    print(f"Unable to save figure '{name}': {e}")
+
+```
+
 ### Multi-listing hosts
 ```{python}
 #| label: multi-listing-hosts
 #| warning: true
 #| error: true
-df.columns.to_list()
-
 cols = ["id", "host_id", "host_name", "room_type", "neighbourhood_cleansed",
         "number_of_reviews_ltm", "estimated_occupancy_l365d",
         "host_listings_count", "calculated_host_listings_count_entire_homes"]
@@ -136,11 +186,11 @@ df["over90"] = df.estimated_occupancy_l365d.gt(90)       # beyond London's 90-ni
 
 ent = df[df.entire]
 hosts = ent.groupby("host_id").agg(
-    host_name=("host_name", "first"),
-    n_entire=("id", "size"),
-    n_active=("active", "sum"),
-    n_over90=("over90", "sum"),
-    n_platform=("host_listings_count", "first"),
+  host_name=("host_name", "first"),
+  n_entire=("id", "size"),
+  n_active=("active", "sum"),
+  n_over90=("over90", "sum"),
+  n_platform=("host_listings_count", "first"),
 )
 # sanity check: our London count equals Airbnb's own calculated field
 assert (ent.groupby("host_id").calculated_host_listings_count_entire_homes.first()
@@ -169,7 +219,7 @@ for t in [2, 3]:
             (hosts.loc[pro, "n_platform"] > hosts.loc[pro, "n_entire"]).mean() * 100,
     })
 summary = pd.DataFrame(rows).set_index("definition")
-# summary.round(1).to_csv(OUT / "q2_summary_2_vs_3.csv")
+summary.round(1).to_csv(out_dir / "q2_summary_2_vs_3.csv")
 
 # sensitivity across thresholds
 TH = [1, 2, 3, 4, 5, 10, 20, 50]
@@ -178,10 +228,10 @@ sens = pd.DataFrame({
     "Active listings only (reviewed in last 12m)": [(hosts.n_active >= t).sum() for t in TH],
     "Listings let > 90 nights/yr (est.)": [(hosts.n_over90 >= t).sum() for t in TH],
 }, index=pd.Index(TH, name="min_entire_homes"))
-# sens.to_csv(OUT / "q2_threshold_sensitivity.csv")
+sens.to_csv(out_dir / "q2_threshold_sensitivity.csv")
 
 top = hosts.sort_values("n_entire", ascending=False).head(20)
-# top[["host_name", "n_entire", "n_active", "n_platform"]].to_csv(OUT / "q2_top20_hosts.csv")
+top[["host_name", "n_entire", "n_active", "n_platform"]].to_csv(out_dir / "q2_top20_hosts.csv")
 
 # ======================================================================
 # Fig 1. Share of hosts vs share of listings, by host size (all room types)
@@ -368,7 +418,7 @@ ax.set_xlabel("% of borough's entire-home listings run by hosts with ≥3 entire
 ax.set_title("Professional hosts dominate central London")
 footer(fig)
 save(fig, "fig7_borough_pro_share.png")
-# bor.to_csv(OUT / "q2_borough_pro_share.csv")
+bor.to_csv(out_dir / "q2_borough_pro_share.csv")
 
 # ---------- console summary ----------
 pd.set_option("display.width", 160)
@@ -380,23 +430,6 @@ print("\nBoroughs (top 5 / bottom 5):\n", bor.tail(5).round(1), "\n", bor.head(5
 
 ```
 
-# TODO: Remove below
-```{python}
-#| label: test
-# ax = df.host_listings_count.plot.hist(bins=50);
-# ax.set_xlim([0,500]);
-
-# df.head()
-
-# df[
-#   ['host_id','latitude', 'longitude', 'accommodates', 'bathrooms', 'bedrooms', 'beds']
-# ].describe(percentiles=[0.05, 0.95])
-
-df.info(verbose=True, show_counts=True)
-# df.columns.to_list()
-# df.plot.scatter(x='longitude', y='latitude', alpha=0.1, s=1);
-
-```
 {{< pagebreak >}}
 
 # 2. Briefing
