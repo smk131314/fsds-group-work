@@ -67,6 +67,7 @@ from pathlib import Path
 ```
 
 ### Load the data
+
 ```{python}
 #| label: file-location
 ymd  = '20260917'
@@ -121,23 +122,28 @@ print(f"Before dropping rows, df contains {df.shape[0]:,} rows.")
 # TODO: Mention number of rows dropped and why. Also mention that we are dropping rows with missing values in the columns 'col_1' and 'col_2'.
 ```
 
-
 ### Set up configuration variables
+
 ```{python}
 #| label: config-vars
 #| echo: true
 # Output directory for cleaned data and figures
 def here() -> Path:
-    """Return the directory of the current file, whether run as a script or in a notebook."""
-    try:                                   # Python script: __file__ is defined
+    """
+      Get current directory
+    """
+    try:                                          # .py script
         return Path(__file__).resolve().parent
     except NameError:
         pass
-    try:                                   # VS Code notebook: VS Code sets this variable
+    try:                                          # VS Code .ipynb
         return Path(__vsc_ipynb_file__).resolve().parent
     except NameError:
         pass
-    raise RuntimeError("Could not determine the location of the current file. Please specify the BASE directory directly.")
+    if os.environ.get("QUARTO_DOCUMENT_PATH"):    # quarto render (When Quarto sets the QUARTO_DOCUMENT_PATH environment variable, it points to the .qmd file being rendered)
+        return Path(os.environ["QUARTO_DOCUMENT_PATH"]).resolve()
+    return Path.cwd()                             # quarto render: working directory = .qmd folder
+
 
 BASE = here()
 out_dir = BASE / "data" / "clean"
@@ -173,6 +179,7 @@ def save(fig, name):
 ```
 
 ### Multi-listing hosts
+
 ```{python}
 #| label: multi-listing-hosts
 #| warning: true
@@ -232,6 +239,15 @@ sens.to_csv(out_dir / "q2_threshold_sensitivity.csv")
 
 top = hosts.sort_values("n_entire", ascending=False).head(20)
 top[["host_name", "n_entire", "n_active", "n_platform"]].to_csv(out_dir / "q2_top20_hosts.csv")
+```
+
+#### Figures
+
+```{python}
+#| label: figure-1
+#| fig-cap: "Fig 1. Share of hosts vs share of listings, by host size (all room types)"
+#| fig-width: 9
+#| fig-height: 4
 
 # ======================================================================
 # Fig 1. Share of hosts vs share of listings, by host size (all room types)
@@ -261,7 +277,16 @@ multi_share = 100 - t1.loc["1", "listings"]
 ax.set_title(f"8 in 10 hosts have one listing — but multi-listing hosts hold "
              f"{multi_share:.0f}% of listings", loc="left")
 footer(fig, f"{N_HOST_ALL:,} hosts, {N_LIST:,} listings.")
-save(fig, "fig1_hosts_vs_listings_by_size.png")
+
+fig.savefig(out_dir / "fig1_hosts_vs_listings_by_size.png", facecolor="white")
+plt.show() 
+```
+
+```{python}
+#| label: figure-2
+#| fig-cap: "Fig 2. Concentration (Lorenz) curve – entire homes"
+#| fig-width: 9
+#| fig-height: 4
 
 # ======================================================================
 # Fig 2. Concentration (Lorenz) curve – entire homes
@@ -290,8 +315,15 @@ ax.set_ylabel("Cumulative % of entire-home listings")
 ax.legend(loc="lower right")
 ax.set_title(f"Entire-home lets are concentrated (Gini = {gini:.2f})")
 footer(fig, f"{N_HOST_ENT:,} hosts with ≥1 entire-home listing.")
-save(fig, "fig2_concentration_curve.png")
+fig.savefig(out_dir / "fig2_concentration_curve.png", facecolor="white")
+plt.show()
+```
 
+```{python}
+#| label: figure-3
+#| fig-cap: "Fig 3. The two candidate definitions: >=2 vs >=3 entire homes"
+#| fig-width: 9
+#| fig-height: 4
 # ======================================================================
 # Fig 3. The two candidate definitions: >=2 vs >=3 entire homes
 # ======================================================================
@@ -323,7 +355,16 @@ fig.suptitle(f"Raising the bar from 2 to 3 homes drops {d_h:.0%} of hosts "
 axes[1].legend(loc="upper right", fontsize=8)
 fig.tight_layout()
 footer(fig, "Host = one Airbnb host_id; counts entire-home listings in London only.")
-save(fig, "fig3_definition_2_vs_3.png")
+fig.savefig(out_dir / "fig3_definition_2_vs_3.png", facecolor="white")
+plt.show()
+```
+
+```{python}
+#| label: figure-4
+#| fig-cap: "Fig 4. Threshold sensitivity"
+#| fig-width: 9
+#| fig-height: 4
+
 
 # ======================================================================
 # Fig 4. Threshold sensitivity
@@ -351,7 +392,16 @@ for col, off in zip(sens.columns, [(6, 6), (6, -13), (6, -13)]):
                     xytext=off, textcoords="offset points", fontsize=8, color=TEXT)
 footer(fig, "Shaded columns = the two thresholds under discussion. "
        ">90 nights uses Airbnb's estimated occupancy.")
-save(fig, "fig4_threshold_sensitivity.png")
+fig.savefig(out_dir / "fig4_threshold_sensitivity.png", facecolor="white")
+plt.show()
+
+```
+
+```{python}
+#| label: figure-5
+#| fig-cap: "Fig 5. Funnel: from all hosts to the 'hard core'"
+#| fig-width: 9
+#| fig-height: 4
 
 # ======================================================================
 # Fig 5. Funnel: from all hosts to the 'hard core'
@@ -378,7 +428,16 @@ ax.xaxis.set_major_formatter(mtick.StrMethodFormatter("{x:,.0f}"))
 ax.grid(axis="y", visible=False)
 ax.set_title("From 51,000 hosts to fewer than 1,000 high-intensity operators")
 footer(fig, "Stages are nested. Active = reviewed in last 12 months.")
-save(fig, "fig5_funnel.png")
+fig.savefig(out_dir / "fig5_funnel.png", facecolor="white")
+plt.show()
+
+```
+
+```{python}
+#| label: figure-6
+#| fig-cap: "Fig 6. Top 20 hosts"
+#| fig-width: 9
+#| fig-height: 4
 
 # ======================================================================
 # Fig 6. Top 20 hosts
@@ -396,7 +455,16 @@ ax.set_title(f"The 20 largest accounts run {top.n_entire.sum():,} entire homes "
              f"({top20_share:.0%} of all) — many look like management firms")
 footer(fig, "Host names as displayed on Airbnb; an account may manage homes "
        "for many different owners.")
-save(fig, "fig6_top20_hosts.png")
+fig.savefig(out_dir / "fig6_top20_hosts.png", facecolor="white")
+plt.show()
+```
+
+```{python}
+#| label: figure-7
+#| fig-cap: "Fig 7. Borough: share of entire homes run by >=3 hosts"
+#| fig-width: 9
+#| fig-height: 4
+
 
 # ======================================================================
 # Fig 7. Borough: share of entire homes run by >=3 hosts
@@ -417,9 +485,13 @@ ax.tick_params(axis="y", labelsize=8)
 ax.set_xlabel("% of borough's entire-home listings run by hosts with ≥3 entire homes")
 ax.set_title("Professional hosts dominate central London")
 footer(fig)
-save(fig, "fig7_borough_pro_share.png")
+fig.savefig(out_dir / "fig7_borough_pro_share.png", facecolor="white")
+plt.show()
 bor.to_csv(out_dir / "q2_borough_pro_share.csv")
 
+```
+
+```{python}
 # ---------- console summary ----------
 pd.set_option("display.width", 160)
 print(summary.round(1).T)
@@ -436,8 +508,10 @@ print("\nBoroughs (top 5 / bottom 5):\n", bor.tail(5).round(1), "\n", bor.head(5
 
 ### 2.2. How many professional landlords are there?
 
-::: duedate
-TODO:
+::: question2
+shows that 8 in 10 hosts have one listing, but multi-listing hosts hold 60% of listings. The Lorenz curve in @figure-2 shows that the distribution of entire-home listings is highly concentrated, with a Gini coefficient of 0.79. The top 1% of hosts control 17% of entire-home listings, and the top 10% control 55%.
+
+![caption](path){#figure-1 fig-alt="alt"}
 :::
 
 ## References
