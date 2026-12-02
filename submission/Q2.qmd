@@ -65,12 +65,13 @@ import pandas as pd
 ### Load the data
 
 ```{python}
-#| label: file-location-parquet
+#| label: file-location
 ymd  = '20260917'
 city = 'London'
 host = 'https://orca.casa.ucl.ac.uk'
-url  = f'{host}/~jreades/data/{ymd}-{city}-listings.parquet'
-file = f'{ymd}-{city}-listings.parquet'
+url  = f'{host}/~jreades/data/{ymd}-{city}-listings.csv.gz'
+file = f'{ymd}-{city}-listings.csv.gz'
+
 ```
 
 ```{python}
@@ -85,23 +86,316 @@ file = f'{ymd}-{city}-listings.parquet'
 # in the PDf.
 if os.path.exists(file):
   try:
-    df = pd.read_parquet(file)
+    df = pd.read_csv(file)
   except:
-    print(f"Unable to read parquet '{url}'")
+    print(f"Unable to read CSV '{url}'")
 else: 
   try:
-    df = pd.read_parquet(url)
-    df.to_parquet(file)
+    df = pd.read_csv(url, compression='gzip', low_memory=False)
   except:
-    print(f"Unable to download parquet '{url}")
+    print(f"Unable to download CSV '{url}'")
+
+print(f"df contains {df.shape[0]:,} rows and {df.shape[1]:,} columns.")
 ```
+
+### TODO: Cleaning the data , Dropped data num
 
 ```{python}
-#| label: plotting
-ax = df.host_listings_count.plot.hist(bins=50);
-ax.set_xlim([0,500]);
+#| label: cleaning
+#| echo: true
+#| warning: true
+
+df.isna().sum(axis=0).sort_values(ascending=False)
+df.isna().sum(axis=1).sort_values(ascending=False)
+
+# Drop rows with missing values in the following columns
+# df.dropna(subset=['col_1', 'col_2'], inplace=True)
+
+print(f"Before dropping rows, df contains {df.shape[0]:,} rows.")
+# cutoff = 5
+# df.drop(probs[probs > cutoff].index, inplace=True)
+# print(f"After dropping rows, df contains {df.shape[0]:,} rows.")
+
+# TODO: Mention number of rows dropped and why. Also mention that we are dropping rows with missing values in the columns 'col_1' and 'col_2'.
 ```
 
+
+### Multi-listing hosts
+```{python}
+#| label: multi-listing-hosts
+#| warning: true
+#| error: true
+df.columns.to_list()
+cols = ["id", "host_id", "host_name", "room_type", "neighbourhood_cleansed",
+        "number_of_reviews_ltm", "estimated_occupancy_l365d",
+        "host_listings_count", "calculated_host_listings_count_entire_homes"]
+df["entire"] = df.room_type.eq("Entire home/apt")
+df["active"] = df.number_of_reviews_ltm.gt(0)           # reviewed in last 12 months
+df["over90"] = df.estimated_occupancy_l365d.gt(90)       # beyond London's 90-night limit
+
+ent = df[df.entire]
+hosts = ent.groupby("host_id").agg(
+    host_name=("host_name", "first"),
+    n_entire=("id", "size"),
+    n_active=("active", "sum"),
+    n_over90=("over90", "sum"),
+    n_platform=("host_listings_count", "first"),
+)
+# sanity check: our London count equals Airbnb's own calculated field
+assert (ent.groupby("host_id").calculated_host_listings_count_entire_homes.first()
+        == hosts.n_entire).all()
+
+N_LIST, N_ENT, N_HOST_ALL, N_HOST_ENT = len(df), len(ent), df.host_id.nunique(), len(hosts)
+
+# ---------- headline table: >=2 vs >=3 ----------
+rows = []
+for t in [2, 3]:
+    pro = hosts.n_entire >= t
+    act = hosts.n_active >= t
+    o90 = hosts.n_over90 >= t
+    rows.append({
+        "definition": f">= {t} entire homes",
+        "hosts": int(pro.sum()),
+        "hosts_%_of_all_hosts": pro.sum() / N_HOST_ALL * 100,
+        "entire_listings": int(hosts.loc[pro, "n_entire"].sum()),
+        "listings_%_of_entire": hosts.loc[pro, "n_entire"].sum() / N_ENT * 100,
+        "listings_%_of_all": hosts.loc[pro, "n_entire"].sum() / N_LIST * 100,
+        "hosts_active_def": int(act.sum()),
+        "listings_active_def": int(hosts.loc[act, "n_active"].sum()),
+        "hosts_over90_def": int(o90.sum()),
+        "listings_over90_def": int(hosts.loc[o90, "n_over90"].sum()),
+        "hosts_also_list_outside_london_%":
+            (hosts.loc[pro, "n_platform"] > hosts.loc[pro, "n_entire"]).mean() * 100,
+    })
+summary = pd.DataFrame(rows).set_index("definition")
+summary.round(1).to_csv(OUT / "q2_summary_2_vs_3.csv")
+
+# sensitivity across thresholds
+TH = [1, 2, 3, 4, 5, 10, 20, 50]
+sens = pd.DataFrame({
+    "All entire-home listings": [(hosts.n_entire >= t).sum() for t in TH],
+    "Active listings only (reviewed in last 12m)": [(hosts.n_active >= t).sum() for t in TH],
+    "Listings let > 90 nights/yr (est.)": [(hosts.n_over90 >= t).sum() for t in TH],
+}, index=pd.Index(TH, name="min_entire_homes"))
+sens.to_csv(OUT / "q2_threshold_sensitivity.csv")
+
+top = hosts.sort_values("n_entire", ascending=False).head(20)
+top[["host_name", "n_entire", "n_active", "n_platform"]].to_csv(OUT / "q2_top20_hosts.csv")
+
+# ======================================================================
+# Fig 1. Share of hosts vs share of listings, by host size (all room types)
+# ======================================================================
+all_h = df.groupby("host_id").size()
+bins = [0, 1, 2, 4, 9, 49, np.inf]
+labels = ["1", "2", "3–4", "5–9", "10–49", "50+"]
+b = pd.cut(all_h, bins, labels=labels)
+t1 = pd.DataFrame({"hosts": all_h.groupby(b, observed=False).size(),
+                   "listings": all_h.groupby(b, observed=False).sum()})
+t1 = t1 / t1.sum() * 100
+
+fig, ax = plt.subplots(figsize=(8, 4.2))
+x, w = np.arange(len(t1)), 0.38
+ax.bar(x - w / 2 - 0.01, t1.hosts, w, color=BLUE, label="% of hosts")
+ax.bar(x + w / 2 + 0.01, t1.listings, w, color=ORANGE, label="% of listings")
+for i, (h, l) in enumerate(zip(t1.hosts, t1.listings)):
+    ax.text(i - w / 2, h + 1, f"{h:.0f}%" if h >= 1 else f"{h:.1f}%", ha="center", fontsize=8, color=TEXT)
+    ax.text(i + w / 2, l + 1, f"{l:.0f}%", ha="center", fontsize=8, color=TEXT)
+ax.set_xticks(x, labels)
+ax.set_xlabel("Listings per host (any room type)")
+ax.yaxis.set_major_formatter(mtick.PercentFormatter(decimals=0))
+ax.set_ylim(0, 90)
+ax.grid(axis="x", visible=False)
+ax.legend(loc="upper right")
+multi_share = 100 - t1.loc["1", "listings"]
+ax.set_title(f"8 in 10 hosts have one listing — but multi-listing hosts hold "
+             f"{multi_share:.0f}% of listings", loc="left")
+footer(fig, f"{N_HOST_ALL:,} hosts, {N_LIST:,} listings.")
+save(fig, "fig1_hosts_vs_listings_by_size.png")
+
+# ======================================================================
+# Fig 2. Concentration (Lorenz) curve – entire homes
+# ======================================================================
+s = np.sort(hosts.n_entire.values)[::-1]
+cum_l = np.concatenate([[0], np.cumsum(s) / s.sum() * 100])
+cum_h = np.concatenate([[0], np.arange(1, len(s) + 1) / len(s) * 100])
+gini = 1 - 2 * np.trapezoid(np.concatenate([[0], np.cumsum(s[::-1]) / s.sum()]),
+                        np.linspace(0, 1, len(s) + 1))
+top1 = cum_l[int(round(len(s) * 0.01))]
+top10 = cum_l[int(round(len(s) * 0.10))]
+
+fig, ax = plt.subplots(figsize=(6, 5))
+ax.plot([0, 100], [0, 100], color=GREY, lw=1, ls="--", label="Perfect equality")
+ax.plot(cum_h, cum_l, color=BLUE, lw=2, label="Entire-home listings")
+for p, v in [(1, top1), (10, top10)]:
+    ax.plot(p, v, "o", ms=8, color=BLUE, mec="white", mew=2)
+    ax.annotate(f"Top {p}% of hosts\n→ {v:.0f}% of entire homes", (p, v),
+                xytext=(p + 8, v - 12), fontsize=9, color=TEXT,
+                arrowprops=dict(arrowstyle="-", color=TEXT2, lw=0.8))
+ax.set_xlim(0, 100); ax.set_ylim(0, 100)
+ax.xaxis.set_major_formatter(mtick.PercentFormatter(decimals=0))
+ax.yaxis.set_major_formatter(mtick.PercentFormatter(decimals=0))
+ax.set_xlabel("Cumulative % of hosts (largest first)")
+ax.set_ylabel("Cumulative % of entire-home listings")
+ax.legend(loc="lower right")
+ax.set_title(f"Entire-home lets are concentrated (Gini = {gini:.2f})")
+footer(fig, f"{N_HOST_ENT:,} hosts with ≥1 entire-home listing.")
+save(fig, "fig2_concentration_curve.png")
+
+# ======================================================================
+# Fig 3. The two candidate definitions: >=2 vs >=3 entire homes
+# ======================================================================
+fig, axes = plt.subplots(1, 2, figsize=(9, 4.2))
+for ax, (metric, act_metric, title) in zip(axes, [
+        ("hosts", "hosts_active_def", "Hosts caught"),
+        ("entire_listings", "listings_active_def", "Entire-home listings caught")]):
+    tot = summary[metric].values
+    act = summary[act_metric].values
+    xx = np.arange(2)
+    ax.bar(xx, act, 0.55, color=BLUE, label="Active (reviewed in last 12 months)")
+    ax.bar(xx, tot - act - (tot.max() * 0.004), 0.55, bottom=act + tot.max() * 0.004,
+           color=LIGHTBLUE, label="Inactive / dormant")
+    for i in range(2):
+        ax.text(i, tot[i] * 1.02, f"{tot[i]:,}", ha="center", fontsize=10,
+                fontweight="bold", color=TEXT)
+        ax.text(i, act[i] / 2, f"{act[i]:,}\nactive", ha="center", va="center",
+                fontsize=8, color="white")
+    ax.set_xticks(xx, ["≥ 2 entire homes", "≥ 3 entire homes"])
+    ax.set_title(title, fontsize=11)
+    ax.yaxis.set_major_formatter(mtick.StrMethodFormatter("{x:,.0f}"))
+    ax.set_ylim(0, tot.max() * 1.15)
+    ax.grid(axis="x", visible=False)
+d_h = 1 - summary.hosts.iloc[1] / summary.hosts.iloc[0]
+d_l = 1 - summary.entire_listings.iloc[1] / summary.entire_listings.iloc[0]
+fig.suptitle(f"Raising the bar from 2 to 3 homes drops {d_h:.0%} of hosts "
+             f"but only {d_l:.0%} of listings", x=0.01, ha="left",
+             fontsize=12, fontweight="bold")
+axes[1].legend(loc="upper right", fontsize=8)
+fig.tight_layout()
+footer(fig, "Host = one Airbnb host_id; counts entire-home listings in London only.")
+save(fig, "fig3_definition_2_vs_3.png")
+
+# ======================================================================
+# Fig 4. Threshold sensitivity
+# ======================================================================
+fig, ax = plt.subplots(figsize=(8, 4.5))
+colors = [BLUE, ORANGE, "#00b894"]
+markers = ["o", "s", "^"]
+for (col, c, m) in zip(sens.columns, colors, markers):
+    ax.plot(range(len(TH)), sens[col], marker=m, ms=8, lw=2, color=c, mec="white",
+            mew=1.5, label=col)
+for t in [2, 3]:
+    i = TH.index(t)
+    ax.axvline(i, color=GRID, lw=6, zorder=0)
+ax.set_yscale("log")
+ax.yaxis.set_major_formatter(mtick.StrMethodFormatter("{x:,.0f}"))
+ax.set_xticks(range(len(TH)), [f"≥{t}" for t in TH])
+ax.set_xlabel("Minimum entire-home listings to count as 'professional'")
+ax.set_ylabel("Number of hosts (log scale)")
+ax.legend(loc="upper right", fontsize=8)
+ax.set_title("How many 'professional landlords'? It depends on the definition")
+for col, off in zip(sens.columns, [(6, 6), (6, -13), (6, -13)]):
+    for t in [2, 3]:
+        i = TH.index(t)
+        ax.annotate(f"{sens[col].iloc[i]:,}", (i, sens[col].iloc[i]),
+                    xytext=off, textcoords="offset points", fontsize=8, color=TEXT)
+footer(fig, "Shaded columns = the two thresholds under discussion. "
+       ">90 nights uses Airbnb's estimated occupancy.")
+save(fig, "fig4_threshold_sensitivity.png")
+
+# ======================================================================
+# Fig 5. Funnel: from all hosts to the 'hard core'
+# ======================================================================
+stages = [
+    ("All hosts", N_HOST_ALL),
+    ("Have ≥1 entire home", N_HOST_ENT),
+    ("Have ≥2 entire homes", int((hosts.n_entire >= 2).sum())),
+    ("Have ≥3 entire homes", int((hosts.n_entire >= 3).sum())),
+    ("≥3 active entire homes", int((hosts.n_active >= 3).sum())),
+    ("≥3 homes let >90 nights", int((hosts.n_over90 >= 3).sum())),
+]
+fig, ax = plt.subplots(figsize=(8, 4))
+ramp = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#0f4a96"]
+names, vals = zip(*stages)
+y = np.arange(len(stages))[::-1]
+ax.barh(y, vals, 0.7, color=ramp)
+for yi, v in zip(y, vals):
+    ax.text(v + N_HOST_ALL * 0.01, yi, f"{v:,}  ({v / N_HOST_ALL:.1%})",
+            va="center", fontsize=9, color=TEXT)
+ax.set_yticks(y, names)
+ax.set_xlim(0, N_HOST_ALL * 1.25)
+ax.xaxis.set_major_formatter(mtick.StrMethodFormatter("{x:,.0f}"))
+ax.grid(axis="y", visible=False)
+ax.set_title("From 51,000 hosts to fewer than 1,000 high-intensity operators")
+footer(fig, "Stages are nested. Active = reviewed in last 12 months.")
+save(fig, "fig5_funnel.png")
+
+# ======================================================================
+# Fig 6. Top 20 hosts
+# ======================================================================
+fig, ax = plt.subplots(figsize=(8, 6))
+yy = np.arange(len(top))[::-1]
+ax.barh(yy, top.n_entire, 0.7, color=BLUE)
+for yi, (n, a) in zip(yy, zip(top.n_entire, top.n_active)):
+    ax.text(n + 4, yi, f"{n}", va="center", fontsize=8, color=TEXT)
+ax.set_yticks(yy, [f"{nm}" for nm in top.host_name])
+ax.grid(axis="y", visible=False)
+ax.set_xlabel("Entire-home listings in London")
+top20_share = top.n_entire.sum() / N_ENT
+ax.set_title(f"The 20 largest accounts run {top.n_entire.sum():,} entire homes "
+             f"({top20_share:.0%} of all) — many look like management firms")
+footer(fig, "Host names as displayed on Airbnb; an account may manage homes "
+       "for many different owners.")
+save(fig, "fig6_top20_hosts.png")
+
+# ======================================================================
+# Fig 7. Borough: share of entire homes run by >=3 hosts
+# ======================================================================
+ent = ent.assign(pro3=ent.host_id.map(hosts.n_entire) >= 3)
+bor = ent.groupby("neighbourhood_cleansed").agg(n=("id", "size"), pro3=("pro3", "sum"))
+bor["share"] = bor.pro3 / bor.n * 100
+bor = bor.sort_values("share")
+fig, ax = plt.subplots(figsize=(8, 8))
+ax.barh(bor.index, bor.share, 0.7, color=BLUE)
+london = ent.pro3.mean() * 100
+ax.axvline(london, color=ORANGE, lw=2)
+ax.set_ylim(-0.7, len(bor) + 0.6)
+ax.text(london + 0.5, len(bor) - 0.1, f"London average {london:.0f}%", color=TEXT, fontsize=9)
+ax.xaxis.set_major_formatter(mtick.PercentFormatter(decimals=0))
+ax.grid(axis="y", visible=False)
+ax.tick_params(axis="y", labelsize=8)
+ax.set_xlabel("% of borough's entire-home listings run by hosts with ≥3 entire homes")
+ax.set_title("Professional hosts dominate central London")
+footer(fig)
+save(fig, "fig7_borough_pro_share.png")
+bor.to_csv(OUT / "q2_borough_pro_share.csv")
+
+# ---------- console summary ----------
+pd.set_option("display.width", 160)
+print(summary.round(1).T)
+print("\nGini:", round(gini, 3), "| top1%:", round(top1, 1), "| top10%:", round(top10, 1))
+print("\nSensitivity:\n", sens)
+print("\nTop 20 share of entire homes:", round(top20_share * 100, 1))
+print("\nBoroughs (top 5 / bottom 5):\n", bor.tail(5).round(1), "\n", bor.head(5).round(1))
+
+```
+
+# TODO: Remove below
+```{python}
+#| label: test
+# ax = df.host_listings_count.plot.hist(bins=50);
+# ax.set_xlim([0,500]);
+
+# df.head()
+
+# df[
+#   ['host_id','latitude', 'longitude', 'accommodates', 'bathrooms', 'bedrooms', 'beds']
+# ].describe(percentiles=[0.05, 0.95])
+
+df.info(verbose=True, show_counts=True)
+# df.columns.to_list()
+# df.plot.scatter(x='longitude', y='latitude', alpha=0.1, s=1);
+
+```
 {{< pagebreak >}}
 
 # 2. Briefing
