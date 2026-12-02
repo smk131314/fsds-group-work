@@ -60,10 +60,11 @@ jupyter:
 # but the next block will not
 import os
 import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
 ```
 
 ### Load the data
-
 ```{python}
 #| label: file-location
 ymd  = '20260917'
@@ -71,7 +72,6 @@ city = 'London'
 host = 'https://orca.casa.ucl.ac.uk'
 url  = f'{host}/~jreades/data/{ymd}-{city}-listings.csv.gz'
 file = f'{ymd}-{city}-listings.csv.gz'
-
 ```
 
 ```{python}
@@ -105,8 +105,8 @@ print(f"df contains {df.shape[0]:,} rows and {df.shape[1]:,} columns.")
 #| echo: true
 #| warning: true
 
-df.isna().sum(axis=0).sort_values(ascending=False)
-df.isna().sum(axis=1).sort_values(ascending=False)
+print(df.isna().sum(axis=0).sort_values(ascending=False))
+print(df.isna().sum(axis=1).sort_values(ascending=False))
 
 # Drop rows with missing values in the following columns
 # df.dropna(subset=['col_1', 'col_2'], inplace=True)
@@ -126,6 +126,7 @@ print(f"Before dropping rows, df contains {df.shape[0]:,} rows.")
 #| warning: true
 #| error: true
 df.columns.to_list()
+
 cols = ["id", "host_id", "host_name", "room_type", "neighbourhood_cleansed",
         "number_of_reviews_ltm", "estimated_occupancy_l365d",
         "host_listings_count", "calculated_host_listings_count_entire_homes"]
@@ -168,7 +169,7 @@ for t in [2, 3]:
             (hosts.loc[pro, "n_platform"] > hosts.loc[pro, "n_entire"]).mean() * 100,
     })
 summary = pd.DataFrame(rows).set_index("definition")
-summary.round(1).to_csv(OUT / "q2_summary_2_vs_3.csv")
+# summary.round(1).to_csv(OUT / "q2_summary_2_vs_3.csv")
 
 # sensitivity across thresholds
 TH = [1, 2, 3, 4, 5, 10, 20, 50]
@@ -177,10 +178,10 @@ sens = pd.DataFrame({
     "Active listings only (reviewed in last 12m)": [(hosts.n_active >= t).sum() for t in TH],
     "Listings let > 90 nights/yr (est.)": [(hosts.n_over90 >= t).sum() for t in TH],
 }, index=pd.Index(TH, name="min_entire_homes"))
-sens.to_csv(OUT / "q2_threshold_sensitivity.csv")
+# sens.to_csv(OUT / "q2_threshold_sensitivity.csv")
 
 top = hosts.sort_values("n_entire", ascending=False).head(20)
-top[["host_name", "n_entire", "n_active", "n_platform"]].to_csv(OUT / "q2_top20_hosts.csv")
+# top[["host_name", "n_entire", "n_active", "n_platform"]].to_csv(OUT / "q2_top20_hosts.csv")
 
 # ======================================================================
 # Fig 1. Share of hosts vs share of listings, by host size (all room types)
@@ -367,7 +368,7 @@ ax.set_xlabel("% of borough's entire-home listings run by hosts with ≥3 entire
 ax.set_title("Professional hosts dominate central London")
 footer(fig)
 save(fig, "fig7_borough_pro_share.png")
-bor.to_csv(OUT / "q2_borough_pro_share.csv")
+# bor.to_csv(OUT / "q2_borough_pro_share.csv")
 
 # ---------- console summary ----------
 pd.set_option("display.width", 160)
