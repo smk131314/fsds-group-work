@@ -509,9 +509,19 @@ print("\nBoroughs (top 5 / bottom 5):\n", bor.tail(5).round(1), "\n", bor.head(5
 ### 2.2. How many professional landlords are there?
 
 ::: question2
-shows that 8 in 10 hosts have one listing, but multi-listing hosts hold 60% of listings. The Lorenz curve in @figure-2 shows that the distribution of entire-home listings is highly concentrated, with a Gini coefficient of 0.79. The top 1% of hosts control 17% of entire-home listings, and the top 10% control 55%.
+Constraints on host_id
 
-![caption](path){#figure-1 fig-alt="alt"}
+host_id가 소유에 대해 알려주는 것과 알려주지 않는 것
+
+`host_id`는 **Airbnb 계정**이지 소유자나 부동산이 아니에요. 데이터를 보면 그 차이가 분명합니다.
+
+1.  **관리 회사가 섞여 있어요 (과대 집계 방향).** 집 전체 리스팅 상위 호스트는 Luxury Bookings Fze(500개), City Relay(209개), Blueground(187개), Veeve(180개), Travelnest(161개)입니다. 이 중 상당수는 위탁 운영사나 단기임대 운영사로 보여요. 이 경우 계정 하나 뒤에 소유주 수십\~수백 명이 있습니다. "Veronica 270개" "Charlotte 164개"처럼 개인 이름인 계정도 실제로는 회사 담당자일 수 있어요. 그래서 "프로 호스트 = 프로 집주인"이 아닙니다. 또 등록·세금 의무를 운영사에 지우느냐 소유주에 지우느냐는 정책 설계의 허점이 됩니다.
+2.  **한 사람이 여러 계정을 쓸 수 있어요 (과소 집계 방향).** 소유주가 계정을 쪼개거나 배우자·회사 명의로 나누면 이 데이터로는 묶을 수 없습니다. 기준이 생기면 오히려 그렇게 쪼갤 유인도 생겨요.
+3.  **런던 밖 리스팅도 있어요.** 2채 이상 호스트의 41%는 `host_listings_count`(전체 플랫폼 기준)가 런던 내 개수보다 많아요. 다른 도시에서도 운영한다는 뜻입니다. 팀 정의가 "런던 내"이므로 `calculated_host_listings_count_entire_homes`를 써야 하고, 이 값은 직접 센 값과 100% 일치하는 걸 확인했어요.
+4.  **리스팅 ≠ 주택이에요.** 같은 집을 여러 리스팅으로 올리거나, 한 건물 안의 여러 호실을 따로 올릴 수 있어요. 리스팅 수는 주택 수의 상한에 가깝습니다.
+5.  **소유 형태는 보이지 않아요.** 자가인지, 임차 후 전대(무단 전대 포함)인지, 공공주택인지 이 데이터로는 알 수 없어요. 보좌관 스캔들의 핵심인 "공공주택 불법 단기임대"는 이 데이터로 탐지할 수 없습니다. 실제 소유를 확인하려면 HM Land Registry나 Council Tax 자료와 연결해야 해요.
+
+**브리핑용 한 줄 요약:** "플랫폼 데이터로 셀 수 있는 건 '프로 계정'이지 '프로 집주인'이 아니다. 따라서 야당 제안의 등록 의무는 누가 집주인인지 확인할 별도 수단이 필요하다."
 :::
 
 ## References
