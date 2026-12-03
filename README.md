@@ -29,3 +29,4 @@
     - [ ]  Check **Code quality & documentation**
     - [ ]  …
 - [ ]  Styling check (Sync color palette)
+- [ ]  Check final PDF file word limit (**2,500 words**)
