@@ -1,0 +1,463 @@
+---
+title: "Group Analysis"
+subtitle: "FSDS Group Project"
+author: "[Group members]"
+date: last-modified
+
+bibliography: airbnb.bib
+csl: harvard-cite-them-right.csl
+
+execute:
+  echo: false
+format:
+  html:
+    code-copy: true
+    code-link: true
+    toc: true
+    toc-title: On this page
+    toc-depth: 2
+    toc_float:
+      collapsed: false
+      smooth_scroll: true
+  pdf:
+    include-in-header:
+      text: |
+        \addtokomafont{disposition}{\rmfamily}
+    mainfont: Spectral
+    sansfont: "Roboto Flex"
+    monofont: "Liberation Mono"
+    papersize: a4
+    geometry:
+      - top=25mm
+      - left=40mm
+      - right=30mm
+      - bottom=25mm
+      - heightrounded
+    toc: false
+    number-sections: false
+    colorlinks: true
+    highlight-style: github
+jupyter:
+  jupytext:
+    text_representation:
+      extension: .qmd
+      format_name: quarto
+      format_version: '1.0'
+      jupytext_version: 1.15.2
+  kernelspec:
+    display_name: Python 3 (ipykernel)
+    language: python
+    name: python3
+---
+
+## Declaration of Authorship {.unnumbered .unlisted}
+
+We, Geo-Pandas Express, pledge our honour that the work presented in this assessment is our own. Where information has been derived from other sources, we confirm that this has been indicated in the work. Where a Large Language Model such as ChatGPT has been used we confirm that we have made its contribution to the final submission clear.
+
+Date:
+
+Student numbers:
+
+## Priorities for Feedback
+
+Does the briefing clearly distinguish between Airbnb listings and the properties that could be subject to registration or higher Council Tax?
+
+{{< pagebreak >}}
+
+# Briefing
+
+## Executive summary
+
+<!-- Complete together after the other sections are drafted. -->
+The opposition proposes requiring professional landlords to register their properties and pay higher Council Tax. The proposal leaves open how a professional landlord would be identified and which properties would fall within scope. This briefing examines the scale of short-term letting in London and how assumptions about eligibility change the proposal's estimated reach.
+
+
+## Policy context
+
+Central London Forward (2025, p. 15) recommends distinguishing
+**professional short-term letting** from **occasional letting**. It describes
+professional short-term letting as the commercial letting of an entire
+property that is not used as a primary residence. Occasional letting can
+include renting out a main home while the resident is away or letting
+part of it while the host is present.
+
+This distinction matters for the proposal. An entire-home listing could
+be a home let occasionally or a property used for commercial short-term
+letting. The Inside Airbnb data identify the listing type, but they do
+not show whether the property is a primary residence. We therefore use
+the number of entire-home listings per host account to test how different
+definitions of professional hosting would change the proposal’s reach.
+
+To assess the claim that Airbnb is ‘out of control’ in London, we first examine how entire-home listings are distributed across boroughs and compare their numbers with local housing stock. This shows where entire-home listings make up a larger share relative to the size of the local housing market. We then count how many host accounts meet each proposed threshold and estimate how many listings the proposal could cover under each definition.
+
+## General Analysis and Data GLimpse
+
+```{python}
+import pandas as pd
+import geopandas as gpd
+import matplotlib.pyplot as plt
+
+# 1. Load data
+
+url = "https://orca.casa.ucl.ac.uk/~jreades/data/20260917-London-listings.csv.gz"
+
+bnb = pd.read_csv(
+    url,
+    dtype={"id": "string", "host_id": "string"},
+    low_memory=False,
+)
+
+print("Rows and columns:", bnb.shape)    
+print(bnb.columns.tolist())
+display(bnb.head())
+
+from IPython.display import display
+
+display(
+    bnb[["id", "host_id", "room_type", "neighbourhood_cleansed"]].head(5)
+)
+
+entire_homes = bnb.loc[bnb["room_type"].eq("Entire home/apt")]
+
+n_entire_homes = entire_homes["id"].nunique()
+print(f"Entire-home or apartment listings: {n_entire_homes:,}")
+
+```
+
+The 17 September 2026 Inside Airbnb snapshot contains 91,954 distinct London listings, of which 61,074 are classified as entire homes or apartments.
+
+We focus on entire-home listings ，because they are the most relevant to our question about the use of whole dwellings for short-term lettingCentral London Forward（2025）. Some may be primary residences let occasionally, which the data do not allow us to identify. We also report a broader scenario covering all listing types advertised by qualifying hosts.
+
+
+```{python}
+
+selected_columns = [
+      # Location
+    "latitude",
+    "longitude",
+    "neighbourhood_cleansed",
+
+    # Listing and host
+    "id",
+    "host_id",
+    "host_location",
+    "license",
+    "room_type",
+    "property_type",
+
+    # Price and estimated activity
+    "price",
+    "estimated_occupancy_l365d",
+    "estimated_revenue_l365d",
+
+    # Calendar availability
+    "availability_90",
+    "availability_365",
+]
+
+bnb_clean = bnb.loc[:, selected_columns].copy()
+
+bnb_clean = bnb_clean.assign(
+    price=lambda df: pd.to_numeric(
+        df["price"].astype("string").str.replace(r"[$£,]", "", regex=True),
+        errors="coerce",
+    ),
+    entire_home=lambda df: df["room_type"].eq("Entire home/apt"),
+)
+
+display(bnb_clean.head())
+
+  
+bnb_clean = bnb.loc[:, selected_columns].copy()
+
+# Convert values such as "$1,250.00" to 1250.0
+bnb_clean["price"] = pd.to_numeric(
+    bnb_clean["price"].astype("string").str.replace(r"[$£,]", "", regex=True),
+    errors="coerce",
+)
+
+# Check the selected columns and their missing values
+display(bnb_clean.head())
+display(bnb_clean.isna().sum().rename("missing_count").to_frame())
+```
+
+> The fields used to count listings, group them by host account and assign them to boroughs were complete. We therefore retained records with missing prices, estimated revenues or host locations for the listing and host counts. The licence field was empty for all 91,954 records, so the snapshot could not be used to assess licensing status.
+
+
+```{python}
+
+
+# Keep one row per visible entire-home listing
+entire_homes = (
+    bnb_clean.loc[
+        bnb_clean["room_type"].eq("Entire home/apt"),
+        ["id", "host_id", "neighbourhood_cleansed"],
+    ]
+    .dropna(subset=["id"])
+    .drop_duplicates(subset="id")
+    .copy()
+)
+
+# Count each account's entire-home listings across all of London
+entire_homes["host_listing_count"] = (
+    entire_homes.groupby("host_id")["id"].transform("size")
+)
+
+# Flag listings associated with an account that has at least two entire homes
+entire_homes["host_identified"] = entire_homes["host_id"].notna()
+entire_homes["multi_listing_host"] = (
+    entire_homes["host_listing_count"].ge(2)
+)
+
+# Summarise the listings by borough
+borough_summary = (
+    entire_homes.dropna(subset=["neighbourhood_cleansed"])
+    .groupby("neighbourhood_cleansed", as_index=False)
+    .agg(
+        listing_count=("id", "size"),
+        listings_with_host_id=("host_identified", "sum"),
+        multi_host_listing_count=("multi_listing_host", "sum"),
+    )
+)
+
+borough_summary["multi_host_listing_pct"] = (
+    borough_summary["multi_host_listing_count"]
+    .div(borough_summary["listings_with_host_id"].replace(0, float("nan")))
+    .mul(100)
+)
+
+print("Unique entire-home listings across London:", len(entire_homes))
+print("Listings without a borough:", entire_homes["neighbourhood_cleansed"].isna().sum())
+print("Listings without a host ID:", entire_homes["host_id"].isna().sum())
+
+display(borough_summary.sort_values("listing_count", ascending=False).head(10))
+
+top3 = borough_summary.nlargest(3, "listing_count")
+
+top3_count = top3["listing_count"].sum()
+london_count = entire_homes["id"].nunique()
+top3_pct = 100 * top3_count / london_count
+
+print(f"Top three boroughs: {top3_count:,} of {london_count:,} ({top3_pct:.1f}%)")
+
+selected = borough_summary.loc[
+    borough_summary["neighbourhood_cleansed"].isin(["Westminster", "Hackney"]),
+    ["neighbourhood_cleansed", "multi_host_listing_pct"],
+].sort_values("multi_host_listing_pct", ascending=False)
+
+display(selected.round(1))
+
+```
+
+>In the 61,074 unique entire-home listings of London from the September 2026 snapshot. Westminster had the highest count (8,783), followed by Kensington and Chelsea (5,428) and Camden (4,334). Together, these three boroughs accounted for 30.4% of all entire-home listings in London. The share of listings linked to multi-listing hosts also varied across boroughs. In Westminster, 77.0% of entire-home listings were linked to accounts advertising at least two entire homes across London, compared with 30.6% in Hackney.
+
+
+```{python}
+import geopandas as gpd
+import matplotlib.pyplot as plt
+
+boroughs_url = (
+    "https://data.insideairbnb.com/united-kingdom/england/london/"
+    "2026-09-17/visualisations/neighbourhoods.geojson"
+)
+boroughs = gpd.read_file(boroughs_url)
+
+london_map = boroughs.merge(
+    borough_summary,
+    left_on="neighbourhood",
+    right_on="neighbourhood_cleansed",
+    how="left",
+    validate="one_to_one",
+)
+
+expected = borough_summary["listing_count"].sum()
+mapped = london_map["listing_count"].sum()
+print(f"Listings represented on the map: {mapped:,.0f} / {expected:,.0f}")
+
+if mapped != expected:
+    unmatched = set(borough_summary["neighbourhood_cleansed"]) - set(
+        boroughs["neighbourhood"]
+    )
+    raise ValueError(f"Borough names missing from the map: {sorted(unmatched)}")
+
+london_map["listing_count"] = london_map["listing_count"].fillna(0).astype(int)
+
+fig, ax = plt.subplots(figsize=(9, 8))
+london_map.to_crs(27700).plot(
+    column="listing_count",
+    cmap="BuPu",
+    legend=True,
+    edgecolor="white",
+    linewidth=0.5,
+    ax=ax,
+)
+ax.set_title("Entire-home Airbnb listings by London borough\n19 June 2026")
+ax.set_axis_off()
+
+fig.savefig("london_airbnb_boroughs.png", dpi=160, bbox_inches="tight")
+plt.show()
+```
+
+```{python}
+fig, ax = plt.subplots(figsize=(9, 8))
+
+london_map.to_crs(27700).plot(
+    column="multi_host_listing_pct",
+    cmap="BuPu",
+    vmin=0,
+    vmax=100,
+    legend=True,
+    legend_kwds={"label": "Share of entire-home listings (%)"},
+    edgecolor="white",
+    linewidth=0.5,
+    missing_kwds={"color": "lightgrey", "label": "No data"},
+    ax=ax,
+)
+
+ax.set_title(
+    "Share of entire-home listings linked to multi-listing hosts\n"
+    "London boroughs, 17 September 2026"
+)
+ax.set_axis_off()
+
+fig.savefig("london_airbnb_multi_listing_share.png", dpi=160, bbox_inches="tight")
+plt.show()
+```
+
+The September 2026 snapshot shows that entire-home Airbnb listings are unevenly distributed across London. Westminster, Kensington and Chelsea, and Camden together account for 30.4% of London’s 61,074 entire-home listings. 
+
+The share linked to multi-listing hosts also varies across boroughs, from 77.0% in Westminster to 30.6% in Hackney. These maps provide a starting point for the briefing. Q1 relates listing counts to the size of each borough’s housing stock. Q2 then counts the host accounts that meet each proposed threshold, and Q3 estimates how many listings those accounts would bring within the scope of the proposal.
+
+
+## 1. Is Airbnb out of control in London?
+
+*Nico*
+
+## 2. How many professional landlords are there?
+
+*Jade*
+
+## 3. How many properties could the proposal affect?
+
+*Boya*
+
+### Scope and method
+
+Central London Forward (2025, p. 15) distinguishes professional short-term letting from occasional letting of a primary residence. 
+
+The Inside Airbnb data do not identify primary residences. 
+
+```{python}
+#chatgpt is used for coding help
+
+from pathlib import Path
+
+import pandas as pd
+from IPython.display import Markdown, display
+
+snapshot_url = (
+    "https://data.insideairbnb.com/united-kingdom/england/london/"
+    "2026-06-19/data/listings.csv.gz"
+)
+snapshot_file = Path("data/listings-london-2026-06-19.csv.gz")
+snapshot_source = snapshot_file if snapshot_file.is_file() else snapshot_url
+
+# Use only the list needed 
+listings = pd.read_csv(
+    snapshot_source,
+    usecols=["id", "host_id", "room_type"],
+    dtype={"id": "string", "host_id": "string", "room_type": "string"},
+)
+assert listings.notna().all().all(), "Check missing listing IDs, host IDs or room types."
+assert listings["id"].is_unique, "Check duplicate listing IDs before counting."
+
+entire_homes = listings.loc[listings["room_type"].eq("Entire home/apt")]
+homes_per_host = entire_homes.groupby("host_id")["id"].nunique()
+total_entire_homes = entire_homes["id"].nunique()
+
+scenarios = []
+for threshold in (2, 3):
+    qualifying_hosts = homes_per_host[homes_per_host.ge(threshold)].index
+    entire_count = entire_homes.loc[
+        entire_homes["host_id"].isin(qualifying_hosts), "id"
+    ].nunique()
+    all_count = listings.loc[
+        listings["host_id"].isin(qualifying_hosts), "id"
+    ].nunique()
+    scenarios.append({
+        "Minimum entire homes per host": threshold,
+        "Qualifying host accounts": qualifying_hosts.size,
+        "Entire-home listings": entire_count,
+        "Share of London entire homes (%)": 100 * entire_count / total_entire_homes,
+        "Listings of all room types": all_count,
+    })
+
+reach = pd.DataFrame(scenarios).set_index("Minimum entire homes per host")
+table_lines = [
+    "| Minimum entire homes per host | Qualifying host accounts | Entire-home listings | Share of London entire homes | Listings of all room types |",
+    "| ---: | ---: | ---: | ---: | ---: |",
+]
+for threshold, row in reach.iterrows():
+    table_lines.append(
+        f"| {threshold} | {row.iloc[0]:,.0f} | {row.iloc[1]:,.0f} | "
+        f"{row.iloc[2]:.1f}% | {row.iloc[3]:,.0f} |"
+    )
+display(Markdown("\n".join(table_lines)))
+```
+
+### Estimated reach
+
+```{python}
+two = reach.loc[2]
+three = reach.loc[3]
+difference = two["Entire-home listings"] - three["Entire-home listings"]
+display(Markdown(
+    f"At a minimum of two entire homes per host, the proposal could cover "
+    f"**{two['Entire-home listings']:,.0f} entire-home listings** "
+    f"({two['Share of London entire homes (%)']:.1f}% of the London total). "
+    f"Raising the threshold to three reduces this to "
+    f"**{three['Entire-home listings']:,.0f} listings** "
+    f"({three['Share of London entire homes (%)']:.1f}%), a difference of "
+    f"**{difference:,.0f} listings**. If all room types linked to qualifying "
+    f"accounts are included, the estimates rise to "
+    f"{two['Listings of all room types']:,.0f} and "
+    f"{three['Listings of all room types']:,.0f}, respectively."
+))
+```
+
+### What the estimate covers
+
+A listing ID identifies an advertisement, and multiple advertisements can refer to the same dwelling. A host ID identifies an account that may be operated by an owner, an agent or a property manager. The thresholds can also miss someone who commercially lets a single entire property. These estimates describe visible London Airbnb listings in the 19 June 2026 release. They cannot establish how many distinct dwellings would be registered or liable for higher Council Tax.
+
+Alsudais (2021) highlights the importance of recording the exact Inside Airbnb release for reproducibility. Cox and Slee's (2016) New York analysis illustrates how changes in listing visibility can alter estimates of multi-listing activity. The scenario counts here are tied to the specified London snapshot.
+
+
+
+## 4. What are the likely benefits and drawbacks?
+
+<!-- Group section. Assign a lead during integration. -->
+[Compare the implications for the Mayor, residents and the city.
+Discuss registration and higher Council Tax separately, since each
+has different effects and implementation requirements. Everyone can
+draft a paragraph. Combine the strongest arguments next week.]
+
+## 5. Can the story be reframed around social mobility or housing opportunity?
+
+<!-- Group section. Assign a lead during integration. -->
+[Use the findings to draft a defensible public message. Explain whose
+housing opportunities could improve, through what action, and what
+evidence would support that claim. Compare individual drafts next week.]
+
+## References
+
+::: {#refs}
+:::
+
+- Alsudais, A. (2021) ‘Incorrect data in the widely used Inside Airbnb dataset’, *Decision Support Systems*, 141, 113453. [DOI](https://doi.org/10.1016/j.dss.2020.113453)
+- Central London Forward (2025) *Short Term Lets in Central London*. [Report](https://centrallondonforward.gov.uk/news/documents/2559/)
+- Cox, M. and Slee, T. (2016) *How Airbnb's Data Hid the Facts in New York City*. [Inside Airbnb](https://insideairbnb.com/research/how-airbnb-hid-the-facts-in-nyc/)
+- Inside Airbnb (2026) *London detailed listings, 19 June 2026 release*. [Download](https://data.insideairbnb.com/united-kingdom/england/london/2026-06-19/data/listings.csv.gz)
+
+-https://orca.casa.ucl.ac.uk/~jreades/data/
+
+<!-- Draft AI disclosure for the group to review: ChatGPT assisted in drafting structure of some text, preparing and running the Python scenario analysis, and organising this QMD. -->
