@@ -47,7 +47,6 @@ jupyter:
     name: python3
 ---
 
-
 ```{python}
 #| echo: False # to hide code block
 #| label: importing
@@ -59,7 +58,6 @@ import matplotlib.pyplot as plt
 import matplotlib.ticker as mtick
 from pathlib import Path
 ```
-
 
 ```{python}
 #| label: file-location
@@ -235,7 +233,7 @@ top[["host_name", "n_entire", "n_active", "n_platform"]].to_csv(out_dir / "q2_to
 
 ```{python}
 #| label: figure-1
-#| fig-cap: "Fig 1. Share of hosts vs share of listings, by host size (all room types)"
+#| fig-cap: "Share of hosts vs share of listings, by host size (all room types)"
 #| fig-width: 9
 #| fig-height: 4
 
@@ -272,7 +270,7 @@ save(fig, "fig1_share_hosts_vs_listings.png")
 
 ```{python}
 #| label: figure-2
-#| fig-cap: "Fig 2. Concentration (Lorenz) curve – entire homes"
+#| fig-cap: "Concentration (Lorenz) curve – entire homes"
 #| fig-width: 9
 #| fig-height: 4
 
@@ -307,7 +305,7 @@ save(fig, "fig2_concentration_curve.png")
 ```
 
 ```{python}
-#| fig-cap: "Fig 3. The two candidate definitions: >=2 vs >=3 entire homes"
+#| fig-cap: "The two candidate definitions: >=2 vs >=3 entire homes"
 #| fig-width: 9
 #| fig-height: 4
 # ======================================================================
@@ -346,7 +344,7 @@ save(fig, "fig3_definition_2_vs_3.png")
 
 ```{python}
 #| label: figure-4
-#| fig-cap: "Fig 4. Threshold sensitivity"
+#| fig-cap: "Threshold sensitivity"
 #| fig-width: 9
 #| fig-height: 4
 
@@ -383,7 +381,7 @@ save(fig, "fig4_threshold_sensitivity.png")
 
 ```{python}
 #| label: figure-5
-#| fig-cap: "Fig 5. Funnel: from all hosts to the 'hard core'"
+#| fig-cap: "Funnel: from all hosts to the 'hard core'"
 #| fig-width: 9
 #| fig-height: 4
 
@@ -417,37 +415,10 @@ save(fig, "fig5_funnel.png")
 ```
 
 ```{python}
-#| label: figure-6
-#| fig-cap: "Fig 6. Top 20 hosts"
-#| fig-width: 9
-#| fig-height: 4
-
-# ======================================================================
-# Fig 6. Top 20 hosts
-# ======================================================================
-fig, ax = plt.subplots(figsize=(8, 6))
-yy = np.arange(len(top))[::-1]
-ax.barh(yy, top.n_entire, 0.7, color=BLUE)
-for yi, (n, a) in zip(yy, zip(top.n_entire, top.n_active)):
-    ax.text(n + 4, yi, f"{n}", va="center", fontsize=8, color=TEXT)
-ax.set_yticks(yy, [f"{nm}" for nm in top.host_name])
-ax.grid(axis="y", visible=False)
-ax.set_xlabel("Entire-home listings in London")
-top20_share = top.n_entire.sum() / N_ENT
-ax.set_title(f"The 20 largest accounts run {top.n_entire.sum():,} entire homes "
-             f"({top20_share:.0%} of all) — many look like management firms")
-footer(fig, "Host names as displayed on Airbnb; an account may manage homes "
-       "for many different owners.")
-save(fig, "fig6_top20_hosts.png")
-```
-
-```{python}
 #| label: figure-7
-#| fig-cap: "Fig 7. Borough: share of entire homes run by >=3 hosts"
+#| fig-cap: "Borough: share of entire homes run by >=3 hosts"
 #| fig-width: 9
 #| fig-height: 4
-
-
 # ======================================================================
 # Fig 7. Borough: share of entire homes run by >=3 hosts
 # ======================================================================
@@ -472,6 +443,185 @@ bor.to_csv(out_dir / "q2_borough_pro_share.csv")
 
 ```
 
+### Estimated revenue per host
+
+```{python}
+#| label: host-revenue
+#| echo: False
+#| description: "Estimate annual revenue per host (price x estimated nights booked)"
+#| warning: False
+
+# estimated_revenue_l365d = price x estimated_occupancy_l365d (checked: identical for every listing).
+# Two versions so the assumption is visible:
+#   rev_observed : listings with no price count as 0                       (lower bound)
+#   rev_imputed  : missing prices filled with borough x room-type median   (central estimate)
+# Both cap the nightly price at the 99.5th percentile.
+
+rev = df[["id", "host_id", "host_name", "room_type", "neighbourhood_cleansed",
+          "price", "estimated_occupancy_l365d"]].copy()
+rev["price_num"] = pd.to_numeric(
+    rev["price"].astype(str).str.replace(r"[$,£]", "", regex=True), errors="coerce")
+PRICE_CAP = rev["price_num"].quantile(0.995)
+rev["price_cap"] = rev["price_num"].clip(upper=PRICE_CAP)
+rev["price_imp"] = (rev["price_cap"]
+                    .fillna(rev.groupby(["neighbourhood_cleansed", "room_type"])["price_cap"]
+                            .transform("median"))
+                    .fillna(rev["price_cap"].median()))
+rev["rev_observed"] = (rev["price_cap"] * rev["estimated_occupancy_l365d"]).fillna(0)
+rev["rev_imputed"] = rev["price_imp"] * rev["estimated_occupancy_l365d"]
+
+# one row per host (ALL hosts, all room types) - kept separate from `hosts` (entire-home hosts only)
+hosts_rev = rev.groupby("host_id").agg(
+    host_name=("host_name", "first"),
+    n_listings=("id", "size"),
+    n_missing_price=("price_num", lambda s: s.isna().sum()),
+    nights=("estimated_occupancy_l365d", "sum"),
+    rev_observed=("rev_observed", "sum"),
+    rev_imputed=("rev_imputed", "sum"),
+)
+hosts_rev["n_entire"] = hosts["n_entire"].reindex(hosts_rev.index).fillna(0).astype(int)
+hosts_rev["rev_per_listing"] = hosts_rev["rev_imputed"] / hosts_rev["n_listings"]
+hosts_rev.sort_values("rev_imputed", ascending=False).to_csv(out_dir / "q2_host_revenue.csv")
+
+# share of hosts / listings / revenue under each definition
+earning = hosts_rev["rev_imputed"] > 0          # medians over hosts with any estimated bookings
+rows = []
+for t in [2, 3]:
+    pro = hosts_rev["n_entire"] >= t
+    rows.append({
+        "definition": f">= {t} entire homes",
+        "hosts": int(pro.sum()),
+        "% of hosts": pro.mean() * 100,
+        "% of listings": hosts_rev.loc[pro, "n_listings"].sum() / hosts_rev["n_listings"].sum() * 100,
+        "% of revenue (observed)": hosts_rev.loc[pro, "rev_observed"].sum() / hosts_rev["rev_observed"].sum() * 100,
+        "% of revenue (imputed)": hosts_rev.loc[pro, "rev_imputed"].sum() / hosts_rev["rev_imputed"].sum() * 100,
+        "median revenue, these hosts": hosts_rev.loc[pro & earning, "rev_imputed"].median(),
+        "median revenue, other hosts": hosts_rev.loc[~pro & earning, "rev_imputed"].median(),
+        "total revenue (m)": hosts_rev.loc[pro, "rev_imputed"].sum() / 1e6,
+    })
+rev_summary = pd.DataFrame(rows).set_index("definition")
+rev_summary.round(1).to_csv(out_dir / "q2_revenue_by_definition.csv")
+
+# numbers to quote inline in the text
+REV_TOTAL_OBS = rev["rev_observed"].sum() / 1e6
+REV_TOTAL_IMP = rev["rev_imputed"].sum() / 1e6
+PCT_NO_PRICE = rev["price_num"].isna().mean() * 100
+```
+
+```{python}
+#| label: fig-8
+#| fig-cap: "Share of hosts, listings and estimated revenue under each definition"
+
+# ======================================================================
+# Fig 8. Hosts vs listings vs estimated revenue
+# ======================================================================
+fig, ax = plt.subplots(figsize=(8, 4.2))
+metrics = ["% of hosts", "% of listings", "% of revenue (imputed)"]
+names = ["Hosts", "Listings", "Est. revenue"]
+x, w = np.arange(len(rev_summary)), 0.26
+for j, (m, nm, c) in enumerate(zip(metrics, names, [BLUE, YELLOW, LIGHTGREEN])):
+    vals = rev_summary[m].values
+    xs = x + (j - 1) * (w + 0.02)
+    ax.bar(xs, vals, w, color=c, label=nm)
+    for xi, v in zip(xs, vals):
+        ax.text(xi, v + 1.2, f"{v:.0f}%", ha="center", fontsize=9, color=TEXT)
+ax.set_xticks(x, ["≥ 2 entire homes", "≥ 3 entire homes"])
+ax.set_ylim(0, 80)
+ax.yaxis.set_major_formatter(mtick.PercentFormatter(decimals=0))
+ax.grid(axis="x", visible=False)
+ax.legend(loc="upper right")
+r3 = rev_summary.iloc[1]
+ax.set_title(f"{r3['% of hosts']:.0f}% of hosts take {r3['% of revenue (imputed)']:.0f}% "
+             f"of estimated Airbnb revenue")
+footer(fig, "Revenue = quoted nightly price × estimated nights booked (last 12 months). "
+       f"Price capped at £{PRICE_CAP:,.0f}; missing prices imputed with borough × room-type median.")
+save(fig, "fig8_revenue_share.png")
+```
+
+```{python}
+#| label: tbl-revenue
+#| tbl-cap: "Estimated revenue under each definition"
+#| echo: False
+
+(rev_summary
+ .rename(columns={"median revenue, these hosts": "median £, these hosts",
+                  "median revenue, other hosts": "median £, other hosts",
+                  "total revenue (m)": "total £m"})
+ .T
+ .style
+ .format("{:,.1f}")
+ .format("{:,.0f}", subset=pd.IndexSlice[["hosts", "median £, these hosts",
+                                          "median £, other hosts"], :]))
+```
+
+```{python}
+#| label: revenue-summary
+#| echo: False
+print(rev_summary.round(1).T)
+print(f"\nPrice cap: £{PRICE_CAP:,.0f} | listings with no price: {PCT_NO_PRICE:.1f}%")
+print(f"London total est. revenue: observed £{REV_TOTAL_OBS:,.0f}m, imputed £{REV_TOTAL_IMP:,.0f}m")
+print("\nTop 10 hosts by estimated revenue:")
+print(hosts_rev.sort_values("rev_imputed", ascending=False)
+      .head(10)[["host_name", "n_listings", "n_missing_price", "rev_observed", "rev_imputed"]].round(0))
+
+```
+
+```{python}
+#| label: figure-top-hosts
+#| fig-cap: "Top 20 accounts by entire-home listings, with estimated annual revenue"
+#| fig-width: 9
+#| fig-height: 4
+
+# ======================================================================
+# Fig 6. Top 20 hosts: listings and estimated revenue (two panels, shared rows)
+# needs: hosts (multi-listing-hosts chunk) and hosts_rev (host-revenue chunk)
+# ======================================================================
+ANONYMISE = False   # True -> "Account 1, 2, ..." (safer for campaign material)
+
+top = hosts.sort_values("n_entire", ascending=False).head(20)
+top_rev = hosts_rev.reindex(top.index)
+names = ([f"Account {i}" for i in range(1, len(top) + 1)] if ANONYMISE
+         else top["host_name"].tolist())
+yy = np.arange(len(top))[::-1]
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 6.5), sharey=True,
+                               gridspec_kw={"width_ratios": [1, 1.2], "wspace": 0.08})
+
+# left: entire-home listings
+ax1.barh(yy, top["n_entire"], 0.7, color=BLUE)
+for yi, n in zip(yy, top["n_entire"]):
+    ax1.text(n + 5, yi, f"{n}", va="center", fontsize=8, color=TEXT)
+ax1.set_yticks(yy, names)
+ax1.set_xlabel("Entire-home listings in London")
+ax1.set_xlim(0, top["n_entire"].max() * 1.15)
+ax1.set_title("Listings", fontsize=11)
+
+# right: revenue = observed part (solid) + extra from imputed prices (light)
+obs = top_rev["rev_observed"] / 1e6
+imp_extra = (top_rev["rev_imputed"] - top_rev["rev_observed"]).clip(lower=0) / 1e6
+ax2.barh(yy, obs, 0.7, color=LIGHTGREEN, label="From listed prices")
+ax2.barh(yy, imp_extra, 0.7, left=obs, color=LIGHTGREEN, alpha=0.35,
+         label="Imputed (listings with no price)")
+for yi, total in zip(yy, obs + imp_extra):
+    ax2.text(total + 0.1, yi, f"£{total:.1f}m", va="center", fontsize=8, color=TEXT)
+ax2.set_xlabel("Estimated revenue, last 12 months (£m)")
+ax2.set_xlim(0, (obs + imp_extra).max() * 1.18)
+ax2.set_title("Estimated revenue", fontsize=11)
+ax2.legend(loc="lower right", fontsize=8)
+
+for ax in (ax1, ax2):
+    ax.grid(axis="y", visible=False)
+
+top20_share = top["n_entire"].sum() / N_ENT
+top20_rev_share = top_rev["rev_imputed"].sum() / hosts_rev["rev_imputed"].sum()
+fig.suptitle(f"The 20 largest accounts run {top20_share:.0%} of entire homes "
+             f"and take {top20_rev_share:.0%} of estimated revenue",
+             x=0.01, ha="left", fontsize=12, fontweight="bold")
+footer(fig, "Revenue = quoted nightly price × estimated nights booked. "
+       "Account-level figures are rough: one account may manage homes for many owners.")
+save(fig, "fig6_top20_hosts_revenue.png")
+```
+
 ```{python}
 #| label: console-summary
 #| echo: False
@@ -491,33 +641,48 @@ print("\nBoroughs (top 5 / bottom 5):\n", bor.tail(5).round(1), "\n", bor.head(5
 
 ### 2.2. How many professional landlords are there?
 
-::: Question2
-Definition of professional landlords:
-and Why?: 
+#### Summary of key findings
+::: summary
+Revenue ~~~
+Discussion \~ "플랫폼 데이터로 셀 수 있는 건 '프로 계정'이지 '프로 집주인'이 아니다. 따라서 야당 제안의 등록 의무는 누가 집주인인지 확인할 별도 수단이 필요하다."
+:::
 
-Figure 1 shows blah blah blah
-Figure 2 shows blah blah blah
+#### (Definition) What is a professional landlord?
+
+::: definition
+Definition of professional landlords, and Why?:
+:::
+
+#### Fig 설명 \~
+
+::: description
+Figure 1 shows blah blah blah Figure 2 shows blah blah blah
+:::
+
+#### How much they can earn??
+::: revenue
+TODO: Estimated Revenue ~~
+
+Under the narrower definition, `{python} f"{rev_summary.iloc[1]['% of hosts']:.0f}%"` of hosts
+account for `{python} f"{rev_summary.iloc[1]['% of revenue (imputed)']:.0f}%"` of estimated
+revenue (@fig-8, @tbl-revenue).
+
+계산할 때 둔 가정 (각주에 꼭 넣으세요)
+가격이 없는 리스팅이 35%예요. 이 리스팅들은 수익도 비어 있어요. 그래서 두 가지 버전을 만들었어요. 하나는 0으로 처리한 하한값이고, 다른 하나는 자치구 × 방 유형별 중앙값 가격으로 채운 중심 추정치예요. 두 버전의 수익 비중 차이는 1%p 정도라서 결론은 같아요.
+아주 비싼 가격은 상한을 뒀어요. 1박 £75,000 같은 값이 있어서 상위 0.5%를 £1,910으로 잘랐어요.
+가격은 특정 날짜 하나의 견적이에요. 연평균 요금이 아니라서 성수기 가격이 잡히면 수익이 과대 추정돼요.
+숙박일수는 리뷰 수로 추정한 모델값이에요. 최대 255일로 제한돼 있고, 리뷰를 안 남기는 투숙객은 빠져요.
+통화 표시 문제가 있어요. 원본 가격에는 $ 기호가 붙어 있지만, 런던 데이터라 파운드화로 가정하고 £로 표기했어요. 브리핑 전에 데이터 출처에서 통화를 확인해 두는 게 좋아요.
+개별 호스트 수익은 신뢰도가 낮아요. 예를 들어 1위인 "Charlotte" 계정은 리스팅 164개로 약 £1,000만이 추정돼요. 이 숫자는 운영사의 총 매출일 가능성이 크고, 집주인의 소득이 아니에요. 그래서 개별 계정을 특정해서 언급하기보다는 집단 단위의 비중으로 쓰는 걸 추천해요.
 :::
 
 #### (Constraints) What host_id does and does not reveal about ownership
-::: Constraints
-What host_id does and does not reveal about ownership
 
-`host_id` refers to an **Airbnb account**, not the owner or the property.
+::: constraints
+What host_id does and does not reveal about ownership: `host_id` refers to an **Airbnb account**, not the owner or the property.
 
-TODO: Translate the following into English and Fix hard-coded values in the text below.: 
-1. **관리 회사가 섞여 있다.**  집 전체 리스팅 상위 호스트는 {top host name(listing number)} 입니다. 위탁 운영사나 단기임대 운영사일 경우, 계정 하나 뒤에 소유주 수십~수백 명이 있다. "Veronica 270개" "Charlotte 164개"처럼 개인 이름인 계정도 실제로는 회사 담당자일 수 있다. 그래서 "프로 호스트 = 프로 집주인"이 아니다. 또한 등록·세금 의무를 운영사에 지우느냐 소유주에 지우느냐는 정책 설계의 허점이 된다.
-2. **한 사람이 여러 계정을 쓸 수 있다.** 소유주가 계정을 쪼개거나 가족·회사 명의로 나누면 이 데이터로는 묶을 수 없다. 
-3. **런던 밖 리스팅도 있다.** 2채 이상 호스트의 {41%}는 `host_listings_count`(전체 플랫폼 기준)가 런던 내 개수보다 많아요. 다른 도시에서도 운영한다는 뜻입니다. 팀 정의가 "런던 내"이므로`calculated_host_listings_count_entire_homes`를 써야 하고, 이 값은 직접 센 값과 100% 일치하는 걸 확인했어요.
-4. **리스팅 과 주택 수(?)는 다르다.** 같은 집을 여러 리스팅으로 올리거나, 한 건물 안의 여러 호실을 따로 올릴 수 있다. 리스팅 수는 주택 수의 상한에 가깝다.
-5. **소유 형태는 보이지 않는다.** 자가인지, 임차 후 전대(무단 전대 포함)인지, 공공주택인지 이 데이터로는 알 수 없어요. 보좌관 스캔들의 핵심인 "공공주택 불법 단기임대"는 이 데이터로 탐지할 수 없습니다. 실제 소유를 확인하려면 HM Land Registry나 Council Tax 자료와 연결해야 해요.
-
+TODO: Translate the following into English and Fix hard-coded values in the text below.: 1. **관리 회사가 섞여 있다.** 집 전체 리스팅 상위 호스트는 {top host name(listing number)} 입니다. 위탁 운영사나 단기임대 운영사일 경우, 계정 하나 뒤에 소유주 수십\~수백 명이 있다. "Veronica 270개" "Charlotte 164개"처럼 개인 이름인 계정도 실제로는 회사 담당자일 수 있다. 그래서 "프로 호스트 = 프로 집주인"이 아니다. 또한 등록·세금 의무를 운영사에 지우느냐 소유주에 지우느냐는 정책 설계의 허점이 된다. 2. **한 사람이 여러 계정을 쓸 수 있다.** 소유주가 계정을 쪼개거나 가족·회사 명의로 나누면 이 데이터로는 묶을 수 없다. 3. **런던 밖 리스팅도 있다.** 2채 이상 호스트의 {41%}는 `host_listings_count`(전체 플랫폼 기준)가 런던 내 개수보다 많아요. 다른 도시에서도 운영한다는 뜻입니다. 팀 정의가 "런던 내"이므로`calculated_host_listings_count_entire_homes`를 써야 하고, 이 값은 직접 센 값과 100% 일치하는 걸 확인했어요. 4. **리스팅 과 주택 수(?)는 다르다.** 같은 집을 여러 리스팅으로 올리거나, 한 건물 안의 여러 호실을 따로 올릴 수 있다. 리스팅 수는 주택 수의 상한에 가깝다. 5. **소유 형태는 보이지 않는다.** 자가인지, 임차 후 전대(무단 전대 포함)인지, 공공주택인지 이 데이터로는 알 수 없어요. 보좌관 스캔들의 핵심인 "공공주택 불법 단기임대"는 이 데이터로 탐지할 수 없습니다. 실제 소유를 확인하려면 HM Land Registry나 Council Tax 자료와 연결해야 해요.
 :::
 
-
-#### SUMMARY OF KEY FINDINGS
-::: Summary
-Discussion ~~~ "플랫폼 데이터로 셀 수 있는 건 '프로 계정'이지 '프로 집주인'이 아니다. 따라서 야당 제안의 등록 의무는 누가 집주인인지 확인할 별도 수단이 필요하다."
-:::
 
 ## References
