@@ -25,7 +25,7 @@
 - [ ]  Code review
     - [ ]  Check hardcoded values in the report and replace them.
     - [ ]  Check **Reproducibility & environment**
-          - [ ] Test `quarto render` in a fresh container before submitting.
+      - [ ] Test `quarto render` in a fresh container before submitting.
     - [ ]  Check **Code quality & documentation**
     - [ ]  …
 - [ ]  Styling check (Sync color palette)
