@@ -19,3 +19,13 @@
 - `/submission`
 
   Final submission files here.
+
+## Final checklist before submission.
+- [ ]  Check and compare with [MarkScheme](https://jreades.github.io/fsds/assessments/Rubric-Group.html).
+- [ ]  Code review
+    - [ ]  Check hardcoded values in the report and replace them.
+    - [ ]  Check **Reproducibility & environment**
+          - [ ] Test `quarto render` in a fresh container before submitting.
+    - [ ]  Check **Code quality & documentation**
+    - [ ]  …
+- [ ]  Styling check (Sync color palette)
