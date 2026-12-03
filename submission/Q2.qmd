@@ -76,10 +76,8 @@ file = f'{ymd}-{city}-listings.csv.gz'
 ```
 
 ```{python}
-#| echo: true
+#| echo: False
 #| label: downloading
-#| warning: true
-#| error: true
 # This code is not shown because echo was
 # set to False in the header. You should
 # think carefully about whether you want
@@ -103,8 +101,8 @@ print(f"df contains {df.shape[0]:,} rows and {df.shape[1]:,} columns.")
 
 ```{python}
 #| label: cleaning
-#| echo: true
-#| warning: true
+#| echo: False
+#| warning: False
 
 print(df.isna().sum(axis=0).sort_values(ascending=False))
 print(df.isna().sum(axis=1).sort_values(ascending=False))
@@ -124,7 +122,7 @@ print(f"Before dropping rows, df contains {df.shape[0]:,} rows.")
 
 ```{python}
 #| label: config-vars
-#| echo: true
+#| echo: False
 # Output directory for cleaned data and figures
 def here() -> Path:
     """
@@ -180,8 +178,8 @@ def save(fig, name):
 
 ```{python}
 #| label: multi-listing-hosts
-#| warning: true
-#| error: true
+#| warning: False
+#| error: False
 cols = ["id", "host_id", "host_name", "room_type", "neighbourhood_cleansed",
         "number_of_reviews_ltm", "estimated_occupancy_l365d",
         "host_listings_count", "calculated_host_listings_count_entire_homes"]
@@ -490,7 +488,8 @@ bor.to_csv(out_dir / "q2_borough_pro_share.csv")
 ```
 
 ```{python}
-echo: False
+#| label: console-summary
+#| echo: False
 # ---------- console summary ----------
 pd.set_option("display.width", 160)
 print(summary.round(1).T)
@@ -518,11 +517,12 @@ What host_id does and does not reveal about ownership
 
 `host_id` refers to an **Airbnb account**, not the owner or the property.
 
-1.  
-2.  
-3. 
-4. 
-5.
+TODO: Translate the following into English and Fix hard-coded values in the text below.: 
+1. **관리 회사가 섞여 있다.**  집 전체 리스팅 상위 호스트는 {top host name(listing number)} 입니다. 위탁 운영사나 단기임대 운영사일 경우, 계정 하나 뒤에 소유주 수십~수백 명이 있다. "Veronica 270개" "Charlotte 164개"처럼 개인 이름인 계정도 실제로는 회사 담당자일 수 있다. 그래서 "프로 호스트 = 프로 집주인"이 아니다. 또한 등록·세금 의무를 운영사에 지우느냐 소유주에 지우느냐는 정책 설계의 허점이 된다.
+2. **한 사람이 여러 계정을 쓸 수 있다.** 소유주가 계정을 쪼개거나 가족·회사 명의로 나누면 이 데이터로는 묶을 수 없다. 
+3. **런던 밖 리스팅도 있다.** 2채 이상 호스트의 {41%}는 `host_listings_count`(전체 플랫폼 기준)가 런던 내 개수보다 많아요. 다른 도시에서도 운영한다는 뜻입니다. 팀 정의가 "런던 내"이므로`calculated_host_listings_count_entire_homes`를 써야 하고, 이 값은 직접 센 값과 100% 일치하는 걸 확인했어요.
+4. **리스팅 과 주택 수(?)는 다르다.** 같은 집을 여러 리스팅으로 올리거나, 한 건물 안의 여러 호실을 따로 올릴 수 있다. 리스팅 수는 주택 수의 상한에 가깝다.
+5. **소유 형태는 보이지 않는다.** 자가인지, 임차 후 전대(무단 전대 포함)인지, 공공주택인지 이 데이터로는 알 수 없어요. 보좌관 스캔들의 핵심인 "공공주택 불법 단기임대"는 이 데이터로 탐지할 수 없습니다. 실제 소유를 확인하려면 HM Land Registry나 Council Tax 자료와 연결해야 해요.
 
 :::
 
