@@ -30,3 +30,4 @@
     - [ ]  …
 - [ ]  Styling check (Sync color palette)
 - [ ]  Check final PDF word limits (**2,500 words**)
+- [ ]  Check reference format

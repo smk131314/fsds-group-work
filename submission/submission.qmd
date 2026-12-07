@@ -518,7 +518,145 @@ large_name, large_n = largest["borough"],  f"{largest['dwellings']:,.0f}"
 
 ## 1. Is Airbnb out of control in London?
 
-*Nicole*
+
+```{python}
+#| label: q1-filters
+#| include: false
+# Section 1 uses q1_ names so nothing clashes with Sections 2 and 3
+# (Section 2 adds columns to `df` and reuses names such as `summary` and `london`).
+# Reuses the snapshot already loaded as `df` - no second download.
+q1_n_all = len(df)
+q1_entire = df.loc[df["room_type"].eq("Entire home/apt")]
+# "Active" = at least one review in the last 12 months
+q1_active = q1_entire.loc[q1_entire["number_of_reviews_ltm"].gt(0)]
+q1_n_entire, q1_n_active = len(q1_entire), len(q1_active)
+q1_pct_active = q1_n_active / q1_n_all
+
+# Inside Airbnb's own estimate of nights booked (about 50% review rate, 3-night stay)
+assert q1_active["estimated_occupancy_l365d"].notna().all()
+q1_over_ia = int(q1_active["estimated_occupancy_l365d"].gt(90).sum())
+
+# Our own estimate: nights = reviews / review rate x length of stay.
+# A guest cannot stay fewer nights than the host's minimum, so the
+# listing's minimum stay is used as a floor under the 3-night default.
+q1_stay = q1_active["minimum_nights_avg_ntm"].clip(lower=3)
+q1_results = {}
+for rate in [0.3, 0.5, 0.72]:
+    nights = (q1_active["number_of_reviews_ltm"] / rate * q1_stay).clip(upper=365)
+    q1_results[rate] = int(nights.gt(90).sum())
+
+q1_over_low, q1_over_high = min(q1_results.values()), max(q1_results.values())
+q1_share_low, q1_share_high = q1_over_low / q1_n_active, q1_over_high / q1_n_active
+```
+
+```{python}
+#| label: q1-benchmark
+#| include: false
+# Active entire homes per 1,000 dwellings. Dwellings come from Table 100,
+# already loaded as `stock` in the data chunk above.
+q1_counts = (q1_active.groupby("neighbourhood_cleansed")
+             .size().rename("listings").reset_index())
+
+q1_merged = q1_counts.merge(stock[["borough", "dwellings"]],
+                            left_on="neighbourhood_cleansed", right_on="borough",
+                            how="outer", indicator=True)
+q1_unmatched = q1_merged.loc[q1_merged["_merge"].ne("both"),
+                             ["neighbourhood_cleansed", "borough"]]
+if not q1_unmatched.empty:
+    raise ValueError(f"Boroughs that did not join:\n{q1_unmatched}")
+assert q1_merged["listings"].sum() == q1_n_active   # borough counts add up
+
+q1_merged["per_1000"] = q1_merged["listings"] / q1_merged["dwellings"] * 1000
+q1_ranked = q1_merged.sort_values("per_1000", ascending=False)
+
+# London-wide benchmark: total active homes / total dwellings
+q1_london_rate = q1_merged["listings"].sum() / q1_merged["dwellings"].sum() * 1000
+q1_low_rate = q1_ranked.iloc[-1]["per_1000"]
+q1_low_name = q1_ranked.iloc[-1]["borough"]
+
+# The City of London has very few homes, so it is reported separately
+q1_city = q1_ranked.loc[q1_ranked["borough"].eq("City of London")].iloc[0]
+q1_city_rate, q1_city_listings = q1_city["per_1000"], q1_city["listings"]
+
+q1_ranked_main = q1_ranked.loc[q1_ranked["borough"].ne("City of London")]
+q1_top_names = q1_ranked_main.head(3)["borough"].tolist()
+q1_names_text = ", ".join(q1_top_names[:-1]) + " and " + q1_top_names[-1]   # "A, B and C"
+q1_top_rate = q1_ranked_main.iloc[0]["per_1000"]
+q1_top_multiple = q1_top_rate / q1_london_rate
+
+q1_ranked[["borough", "listings", "dwellings", "per_1000"]].round(1).to_csv(
+    out_dir / "q1_per_1000_by_borough.csv", index=False)
+```
+
+```{python}
+#| label: q1-plot-map
+#| include: false
+q1_map = boroughs.merge(
+    q1_merged[["neighbourhood_cleansed", "listings", "dwellings", "per_1000"]],
+    left_on="neighbourhood", right_on="neighbourhood_cleansed", how="left",
+)
+assert len(q1_map) == 33 and q1_map["per_1000"].notna().all()
+
+fig, ax = plt.subplots(figsize=(9, 8))
+q1_map.to_crs(27700).plot(
+    column="per_1000", cmap="BuPu", legend=True,
+    legend_kwds={"label": "Active entire homes per 1,000 dwellings"},
+    edgecolor="white", linewidth=0.5, ax=ax,
+)
+ax.set_title(f"Active entire-home listings per 1,000 dwellings\n{formattedDate}")
+ax.set_axis_off()
+footer(fig, "Dwellings: GOV.UK Live Table 100, 2025. Active = reviewed in last 12 months.")
+save(fig, "q1_per_1000_map.png")
+```
+
+The answer is uncertain from the data. Between `{python} f"{q1_share_low:.0%}"` and `{python} f"{q1_share_high:.0%}"` of active entire homes are likely let for more than 90 nights, and the highest rates, in `{python} q1_names_text`, reach `{python} f"{q1_top_multiple:.1f}"` times the London-wide rate. However, as @cox2016 argued, the data are not always fully transparent, and boroughs may not have a full picture of what is being let and for how long. This means night counts are uncertain, and assumptions have to be used in measurement. Commercial concentration is heaviest in inner London, where homes are most likely to break the 90-night rule: in Greater London, letting a residential property as short-term accommodation for more than 90 nights per calendar year (1 January to 31 December) without planning permission is a breach of planning law [@cosh2020].
+
+The question of whether Airbnb is out of control is political, so we did not treat it as neutral. To test what 'out of control' **could** mean, we used four measures:
+
+- **Scale:** active entire-home listings per 1,000 dwellings by borough
+- **Concentration:** whether listings cluster in particular boroughs
+- **Intensity:** the share of entire homes likely to exceed the 90-night limit
+- **Data reliability:** whether totals change under different filters and assumptions
+
+### Intensity: how many homes exceed 90 nights?
+
+The law limits entire-home short lets to 90 nights a year without planning permission. Inside Airbnb's `estimated_occupancy_l365d` is its own estimate of nights booked in the last 365 days, the output of a review-based model that assumes about a 50% review rate and a 3-night stay, with minimum-night rules built in. On that estimate, `{python} f"{q1_over_ia:,}"` active entire homes exceed 90 nights.
+
+A guest cannot stay fewer nights than the host's minimum, so a home with a 7-night minimum should not be modelled with 3-night stays. We therefore use the listing's minimum stay as a floor. Inside Airbnb's data assumptions use 3 nights per booking where no public statements about average stays were made. We repeat the estimate at review rates of 30%, 50% and 72% (@tbl-q1-assumptions).
+
+```{python}
+#| label: tbl-q1-filter
+#| tbl-cap: "From all listings to homes likely let for more than 90 nights"
+print("\n".join([
+    "| Stage | Count |",
+    "| :--- | ---: |",
+    f"| All listings | {q1_n_all:,} |",
+    f"| Entire homes | {q1_n_entire:,} |",
+    f"| Active entire homes | {q1_n_active:,} |",
+    f"| Likely over 90 nights (range) | {q1_over_low:,} to {q1_over_high:,} |",
+]))
+```
+
+Of `{python} f"{q1_n_all:,}"` listings, only `{python} f"{q1_n_active:,}"` are active entire homes (`{python} f"{q1_pct_active:.0%}"`). Of these, we estimate that `{python} f"{q1_share_low:.0%}"`–`{python} f"{q1_share_high:.0%}"` (`{python} f"{q1_over_low:,}"` to `{python} f"{q1_over_high:,}"`) are likely let for more than 90 nights a year. The wide range reflects our inability to verify the true number of nights booked: reviews are the only trace of bookings in the data, so the number of nights has to be estimated.
+
+For the Mayor, this means short-term letting is **not** 'out of control' across the market as a whole, but it is a real and concentrated problem as even the lower estimate means thousands of homes are probably being used as full-time lets. However, the range is too wide to show how big the problem is, conveying how much the estimate depends on the assumptions used. The priority as of now should likely be better data, such as mandatory registration or platform data-sharing, before deciding whether stronger enforcement is needed.
+
+### Benchmarks
+
+The listing fields do not cover homes in the boroughs other than Airbnb listings. We need to check housing stock to compare and test for scale and concentration *relative* to local housing.
+
+![Active entire-home listings per 1,000 dwellings, by borough](data/clean/q1_per_1000_map.png){#fig-q1-rate width=85%}
+
+The City of London has a very low listing count relative to other boroughs with high rates so that we will treat it separately [@pragnell2020]. However, as the next boroughs have a similar or close per-1000 rate to that of the City of London, we deduce that the colour scale isn't being stretched and so the map will remain as is.
+
+The highest rates are in `{python} q1_names_text`, led by `{python} f"{q1_top_rate:.0f}"` active entire homes per 1,000 dwellings, compared with `{python} f"{q1_london_rate:.0f}"` across London as a whole and `{python} f"{q1_low_rate:.0f}"` in `{python} q1_low_name`, the lowest borough (@fig-q1-rate). Though the City of London has the highest rate (`{python} f"{q1_city_rate:.0f}"` per 1,000), this is based on only `{python} f"{q1_city_listings:,.0f}"` listings in a small residential base, so it was not treated as comparable.
+
+| Assumption | Value used | Reason / source | If it's wrong |
+|---|---|---|---|
+| Review rate | 30%, 50% and 72% (50% central) | Inside Airbnb data assumptions (50%); [source for 30% and 72%] | A lower real rate means more homes over 90 nights |
+| Length of stay | 3 nights, or the listing's minimum if longer | Inside Airbnb data assumptions | Longer real stays mean more homes over 90 nights |
+
+: Assumptions used in Section 1 {#tbl-q1-assumptions}
 
 ## 2. How many professional landlords are there?
 
@@ -1092,7 +1230,6 @@ The Inside Airbnb data do not identify primary residences.
 from pathlib import Path
 
 import pandas as pd
-from IPython.display import Markdown, display
 
 snapshot_url = (
     "https://data.insideairbnb.com/united-kingdom/england/london/"
@@ -1141,7 +1278,7 @@ for threshold, row in reach.iterrows():
         f"| {threshold} | {row.iloc[0]:,.0f} | {row.iloc[1]:,.0f} | "
         f"{row.iloc[2]:.1f}% | {row.iloc[3]:,.0f} |"
     )
-display(Markdown("\n".join(table_lines)))
+print("\n".join(table_lines))
 ```
 
 ### Estimated reach
@@ -1150,7 +1287,7 @@ display(Markdown("\n".join(table_lines)))
 two = reach.loc[2]
 three = reach.loc[3]
 difference = two["Entire-home listings"] - three["Entire-home listings"]
-display(Markdown(
+print(
     f"At a minimum of two entire homes per host, the proposal could cover "
     f"**{two['Entire-home listings']:,.0f} entire-home listings** "
     f"({two['Share of London entire homes (%)']:.1f}% of the London total). "
@@ -1161,7 +1298,7 @@ display(Markdown(
     f"accounts are included, the estimates rise to "
     f"{two['Listings of all room types']:,.0f} and "
     f"{three['Listings of all room types']:,.0f}, respectively."
-))
+)
 ```
 
 ### What the estimate covers
