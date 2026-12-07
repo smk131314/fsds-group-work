@@ -110,6 +110,7 @@ import matplotlib.ticker as mtick
 import matplotlib.cm as cm
 import matplotlib.font_manager
 import geopandas as gpd
+from IPython.display import display
 ```
 
 ```{python}
@@ -117,6 +118,7 @@ import geopandas as gpd
 #| label: file-location
 #| description: "Set up file location"
 ymd  = '20260917'
+formattedDate = '17 September 2026'
 city = 'London'
 host = 'https://orca.casa.ucl.ac.uk'
 url  = f'{host}/~jreades/data/{ymd}-{city}-listings.csv.gz'
@@ -127,14 +129,16 @@ file = f'{ymd}-{city}-listings.csv.gz'
 #| echo: False
 #| label: downloading
 #| description: "Download the data"
+# Read IDs as strings so long Airbnb IDs are never rounded
+id_dtypes = {"id": "string", "host_id": "string"}
 if os.path.exists(file):
   try:
-    df = pd.read_csv(file)
+    df = pd.read_csv(file, dtype=id_dtypes, low_memory=False)
   except:
-    print(f"Unable to read CSV '{url}'")
-else: 
+    print(f"Unable to read CSV '{file}'")
+else:
   try:
-    df = pd.read_csv(url, compression='gzip', low_memory=False)
+    df = pd.read_csv(url, compression='gzip', dtype=id_dtypes, low_memory=False)
   except:
     print(f"Unable to download CSV '{url}'")
 
@@ -200,7 +204,7 @@ plt.rcParams.update({
     "xtick.color": TEXT2, "ytick.color": TEXT2,
     "legend.frameon": False, "axes.axisbelow": True, "figure.dpi": 150, "savefig.bbox": "tight",
 })
-SOURCE = "Source: London Airbnb listings snapshot, 17 Sep 2026."
+SOURCE = f"Source: London Airbnb listings snapshot, {formattedDate}."
 
 def footer(fig, extra=""):
     """
@@ -223,32 +227,30 @@ def save(fig, name):
 ```
 
 ```{python}
-#| label: number of homes listed
+#| label: entire-home-count
 #| output: false
 
 # 1. Load data
+# Reuse the snapshot already loaded as `df` (same file and URL) instead of
+# downloading it a second time. Copy it so Section 2's extra columns on `df`
+# do not leak into `bnb`.
+from IPython.display import display
 
-url = "https://orca.casa.ucl.ac.uk/~jreades/data/20260917-London-listings.csv.gz"
+bnb = df.copy()
 
-bnb = pd.read_csv(
-    url,
-    dtype={"id": "string", "host_id": "string"},
-    low_memory=False,
-)
-
-print("Rows and columns:", bnb.shape)  
+print("Rows and columns:", bnb.shape)
 print(bnb.columns.tolist())
 display(bnb.head())
-
-from IPython.display import display
 
 display(
     bnb[["id", "host_id", "room_type", "neighbourhood_cleansed"]].head(5)
 )
 
-entire_homes = bnb.loc[bnb["room_type"].eq("Entire home/apt")]
+# Named bnb_entire so it does not clash with Section 3's `entire_homes`
+# (which comes from a different snapshot)
+bnb_entire = bnb.loc[bnb["room_type"].eq("Entire home/apt")]
 
-n_entire_homes = entire_homes["id"].nunique()
+n_entire_homes = bnb_entire["id"].nunique()
 print(f"Entire-home or apartment listings: {n_entire_homes:,}")
 
 ```
@@ -259,7 +261,8 @@ The September 2026 snapshot shows that entire-home Airbnb listings are unevenly 
 
 ```{python}
 #| label: number of homes listed
-#| output: false
+#| description: "Count the number of entire-home listings"
+#| output: False
 
 selected_columns = [
       # Location
@@ -297,24 +300,16 @@ bnb_clean = bnb_clean.assign(
 
 display(bnb_clean.head())
 
-  
-bnb_clean = bnb.loc[:, selected_columns].copy()
-
- #Convert values such as "$1,250.00" to 1250.0
-bnb_clean["price"] = pd.to_numeric(
-    bnb_clean["price"].astype("string").str.replace(r"[$£,]", "", regex=True),
-    errors="coerce",
-)
 
 # Check the selected columns and their missing values
 display(bnb_clean.head())
 display(bnb_clean.isna().sum().rename("missing_count").to_frame())
 ```
 
-```{python}
+<!-- ```{python}
+#| echo: False
 #| label: London airbnb numbers per bough
-import geopandas as gpd
-import matplotlib.pyplot as plt
+#| description: "Count the number of entire-home listings per borough"
 
 boroughs_url = (
     "https://data.insideairbnb.com/united-kingdom/england/london/"
@@ -351,15 +346,17 @@ london_map.to_crs(27700).plot(
     linewidth=0.5,
     ax=ax,
 )
-ax.set_title("Entire-home Airbnb listings by London borough\n19 June 2026")
+ax.set_title(f"Entire-home Airbnb listings by London borough\n{formattedDate}")
 ax.set_axis_off()
 
 fig.savefig("london_airbnb_boroughs.png", dpi=160, bbox_inches="tight")
 plt.show()
-```
+``` -->
 
 ```{python}
-#| label: multiple properties with same host
+#| label: multi-listing-share-map
+#| description: "Map the share of entire-home listings linked to multi-listing hosts"
+#| echo: false
 fig, ax = plt.subplots(figsize=(9, 8))
 
 london_map.to_crs(27700).plot(
@@ -377,7 +374,7 @@ london_map.to_crs(27700).plot(
 
 ax.set_title(
     "Share of entire-home listings linked to multi-listing hosts\n"
-    "London boroughs, 17 September 2026"
+    f"London boroughs, {formattedDate}"
 )
 ax.set_axis_off()
 
@@ -425,16 +422,18 @@ stock = stock[stock["code"].astype(str).str.startswith("E09")]
 stock["dwellings"] = pd.to_numeric(stock["dwellings"], errors="coerce")
 
 # --- Borough boundaries ---
-boroughs = gpd.read_file("data/London_Boroughs.gpkg")
+# Named boroughs_stock so it does not overwrite `boroughs` (the Inside Airbnb
+# neighbourhoods GeoJSON used for the maps above)
+boroughs_stock = gpd.read_file("data/London_Boroughs.gpkg")
 
 # Join stock figures onto the borough shapes using the shared ONS code
-boroughs = boroughs.merge(stock, left_on="[GPKG CODE COLUMN]",
-                          right_on="code", how="left")
+boroughs_stock = boroughs_stock.merge(stock, left_on="[GPKG CODE COLUMN]",
+                                      right_on="code", how="left")
 
 # --- Numbers used in the text below ---
 n_boroughs     = len(stock)
 total_dw       = f"{stock['dwellings'].sum():,.0f}"       # e.g. 3,700,000
-failed_joins   = boroughs["dwellings"].isna().sum()
+failed_joins   = boroughs_stock["dwellings"].isna().sum()
 
 smallest = stock.loc[stock["dwellings"].idxmin()]          # row with the min
 largest  = stock.loc[stock["dwellings"].idxmax()]          # row with the max
@@ -456,9 +455,6 @@ large_name, large_n = largest["borough"],  f"{largest['dwellings']:,.0f}"
 #| description: "Identify multi-listing hosts and their characteristics"
 #| warning: False
 #| error: False
-cols = ["id", "host_id", "host_name", "room_type", "neighbourhood_cleansed",
-        "number_of_reviews_ltm", "estimated_occupancy_l365d",
-        "host_listings_count", "calculated_host_listings_count_entire_homes"]
 df["entire"] = df.room_type.eq("Entire home/apt")
 df["active"] = df.number_of_reviews_ltm.gt(0)           # reviewed in last 12 months
 df["over90"] = df.estimated_occupancy_l365d.gt(90)       # beyond London's 90-night limit
@@ -600,15 +596,15 @@ for ax, (metric, act_metric, title) in zip(axes, [
         ("hosts", "hosts_active_def", "Hosts caught"),
         ("entire_listings", "listings_active_def", "Entire-home listings caught")]):
     tot = summary[metric].values
-    act = summary[act_metric].values
+    act_vals = summary[act_metric].values
     xx = np.arange(2)
-    ax.bar(xx, act, 0.55, color=BLUE, label="Active (reviewed in last 12 months)")
-    ax.bar(xx, tot - act - (tot.max() * 0.004), 0.55, bottom=act + tot.max() * 0.004,
+    ax.bar(xx, act_vals, 0.55, color=BLUE, label="Active (reviewed in last 12 months)")
+    ax.bar(xx, tot - act_vals - (tot.max() * 0.004), 0.55, bottom=act_vals + tot.max() * 0.004,
            color=LIGHTBLUE, label="Inactive / dormant")
     for i in range(2):
         ax.text(i, tot[i] * 1.02, f"{tot[i]:,}", ha="center", fontsize=10,
                 fontweight="bold", color=TEXT)
-        ax.text(i, act[i] / 2, f"{act[i]:,}\nactive", ha="center", va="center",
+        ax.text(i, act_vals[i] / 2, f"{act_vals[i]:,}\nactive", ha="center", va="center",
                 fontsize=8, color="white")
     ax.set_xticks(xx, ["≥ 2 entire homes", "≥ 3 entire homes"])
     ax.set_title(title, fontsize=11)
@@ -681,13 +677,13 @@ stages = [
 ]
 fig, ax = plt.subplots(figsize=(8, 4))
 ramp = ["#e6f2ff", "#cce6ff", "#99ccff", "#66b3ff", "#3399ff", BLUE]
-names, vals = zip(*stages)
+stage_names, vals = zip(*stages)
 y = np.arange(len(stages))[::-1]
 ax.barh(y, vals, 0.7, color=ramp)
 for yi, v in zip(y, vals):
     ax.text(v + N_HOST_ALL * 0.01, yi, f"{v:,}  ({v / N_HOST_ALL:.1%})",
             va="center", fontsize=9, color=TEXT)
-ax.set_yticks(y, names)
+ax.set_yticks(y, stage_names)
 ax.set_xlim(0, N_HOST_ALL * 1.25)
 ax.xaxis.set_major_formatter(mtick.StrMethodFormatter("{x:,.0f}"))
 ax.grid(axis="y", visible=False)
@@ -705,13 +701,13 @@ save(fig, "fig5_funnel.png")
 # ======================================================================
 # Fig 7. Borough: share of entire homes run by >=3 hosts
 # ======================================================================
-ent = ent.assign(pro3=ent.host_id.map(hosts.n_entire) >= 3)
-bor = ent.groupby("neighbourhood_cleansed").agg(n=("id", "size"), pro3=("pro3", "sum"))
+ent_pro = ent.assign(pro3=ent.host_id.map(hosts.n_entire) >= 3)
+bor = ent_pro.groupby("neighbourhood_cleansed").agg(n=("id", "size"), pro3=("pro3", "sum"))
 bor["share"] = bor.pro3 / bor.n * 100
 bor = bor.sort_values("share")
 fig, ax = plt.subplots(figsize=(8, 8))
 ax.barh(bor.index, bor.share, 0.7, color=BLUE)
-london = ent.pro3.mean() * 100
+london = ent_pro.pro3.mean() * 100
 ax.axvline(london, color=YELLOW, lw=2)
 ax.set_ylim(-0.7, len(bor) + 0.6)
 ax.text(london + 0.5, len(bor) - 0.1, f"London average {london:.0f}%", color=TEXT, fontsize=9)
@@ -766,10 +762,10 @@ hosts_rev.sort_values("rev_imputed", ascending=False).to_csv(out_dir / "q2_host_
 
 # share of hosts / listings / revenue under each definition
 earning = hosts_rev["rev_imputed"] > 0          # medians over hosts with any estimated bookings
-rows = []
+rev_rows = []
 for t in [2, 3]:
     pro = hosts_rev["n_entire"] >= t
-    rows.append({
+    rev_rows.append({
         "definition": f">= {t} entire homes",
         "hosts": int(pro.sum()),
         "% of hosts": pro.mean() * 100,
@@ -780,7 +776,7 @@ for t in [2, 3]:
         "median revenue, other hosts": hosts_rev.loc[~pro & earning, "rev_imputed"].median(),
         "total revenue (m)": hosts_rev.loc[pro, "rev_imputed"].sum() / 1e6,
     })
-rev_summary = pd.DataFrame(rows).set_index("definition")
+rev_summary = pd.DataFrame(rev_rows).set_index("definition")
 rev_summary.round(1).to_csv(out_dir / "q2_revenue_by_definition.csv")
 
 # numbers to quote inline in the text
@@ -798,9 +794,9 @@ PCT_NO_PRICE = rev["price_num"].isna().mean() * 100
 # ======================================================================
 fig, ax = plt.subplots(figsize=(8, 4.2))
 metrics = ["% of hosts", "% of listings", "% of revenue (imputed)"]
-names = ["Hosts", "Listings", "Est. revenue"]
+metric_labels = ["Hosts", "Listings", "Est. revenue"]
 x, w = np.arange(len(rev_summary)), 0.26
-for j, (m, nm, c) in enumerate(zip(metrics, names, [BLUE, YELLOW, LIGHTGREEN])):
+for j, (m, nm, c) in enumerate(zip(metrics, metric_labels, [BLUE, YELLOW, LIGHTGREEN])):
     vals = rev_summary[m].values
     xs = x + (j - 1) * (w + 0.02)
     ax.bar(xs, vals, w, color=c, label=nm)
@@ -811,8 +807,9 @@ ax.set_ylim(0, 80)
 ax.yaxis.set_major_formatter(mtick.PercentFormatter(decimals=0))
 ax.grid(axis="x", visible=False)
 ax.legend(loc="upper right")
-r3 = rev_summary.iloc[1]
-ax.set_title(f"{r3['% of hosts']:.0f}% of hosts take {r3['% of revenue (imputed)']:.0f}% "
+# rev_r3, not r3: briefing-numbers uses r3 for the `summary` row
+rev_r3 = rev_summary.iloc[1]
+ax.set_title(f"{rev_r3['% of hosts']:.0f}% of hosts take {rev_r3['% of revenue (imputed)']:.0f}% "
              f"of estimated Airbnb revenue")
 footer(fig, "Revenue = quoted nightly price × estimated nights booked (last 12 months). "
        f"Price capped at £{PRICE_CAP:,.0f}; missing prices imputed with borough × room-type median.")
@@ -846,8 +843,8 @@ ANONYMISE = True    # True -> "Account 1, 2, ..." (safer for campaign material)
 
 top = hosts.sort_values("n_entire", ascending=False).head(20)
 top_rev = hosts_rev.reindex(top.index)
-names = ([f"Account {i}" for i in range(1, len(top) + 1)] if ANONYMISE
-         else top["host_name"].tolist())
+acct_labels = ([f"Account {i}" for i in range(1, len(top) + 1)] if ANONYMISE
+               else top["host_name"].tolist())
 yy = np.arange(len(top))[::-1]
 
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 6.5), sharey=True,
@@ -857,7 +854,7 @@ fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10, 6.5), sharey=True,
 ax1.barh(yy, top["n_entire"], 0.7, color=BLUE)
 for yi, n in zip(yy, top["n_entire"]):
     ax1.text(n + 5, yi, f"{n}", va="center", fontsize=8, color=TEXT)
-ax1.set_yticks(yy, names)
+ax1.set_yticks(yy, acct_labels)
 ax1.set_xlabel("Entire-home listings in London")
 ax1.set_xlim(0, top["n_entire"].max() * 1.15)
 ax1.set_title("Listings", fontsize=11)
