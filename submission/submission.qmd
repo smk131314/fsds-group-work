@@ -149,6 +149,7 @@ print(f"df contains {df.shape[0]:,} rows and {df.shape[1]:,} columns.")
 #| label: cleaning
 #| description: "Cleaning the data and dropping rows with missing values"
 #| echo: False
+#| output: False
 #| warning: False
 
 #  TODO: Cleaning the data , Mention Dropped data number in the report.
@@ -191,6 +192,22 @@ def here() -> Path:
 BASE = here()
 out_dir = BASE / "data" / "clean"
 out_dir.mkdir(parents=True, exist_ok=True)
+
+def download(url: str, dest) -> Path:
+    """
+    Download `url` to `dest` unless the file is already there.
+    Returns the local path, so later renders reuse the saved copy.
+    """
+    from urllib.request import Request, urlopen
+    dest = Path(dest)
+    if dest.exists() and dest.stat().st_size > 0:
+        return dest
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    print(f"Downloading {url}")
+    req = Request(url, headers={"User-Agent": "Mozilla/5.0 (FSDS group project)"})
+    with urlopen(req, timeout=120) as r, open(dest, "wb") as f:
+        f.write(r.read())
+    return dest
 
 # ---------- style ----------
 BLUE, YELLOW, GREEN, LIGHTGREEN, LIGHTBLUE = "#1942CDFF", "#FDC718FF", "#1D373AFF", "#3E938BFF", "#73D8FEFF"
@@ -306,7 +323,31 @@ display(bnb_clean.head())
 display(bnb_clean.isna().sum().rename("missing_count").to_frame())
 ```
 
-<!-- ```{python}
+```{python}
+#| label: borough-summary
+#| include: false
+#| echo: false
+#| description: "Entire-home listings per borough, and the share run by multi-listing hosts"
+
+# All London listings (any room type) per host account
+host_total = bnb.groupby("host_id")["id"].nunique()
+
+borough_summary = (
+    bnb_entire
+    .assign(multi_host=bnb_entire["host_id"].map(host_total).gt(1))
+    .groupby("neighbourhood_cleansed")
+    .agg(
+        listing_count=("id", "nunique"),
+        multi_host_listings=("multi_host", "sum"),
+    )
+    .reset_index()
+)
+borough_summary["multi_host_listing_pct"] = (
+    100 * borough_summary["multi_host_listings"] / borough_summary["listing_count"]
+)
+```
+
+```{python}
 #| echo: False
 #| label: London airbnb numbers per bough
 #| description: "Count the number of entire-home listings per borough"
@@ -351,7 +392,7 @@ ax.set_axis_off()
 
 fig.savefig("london_airbnb_boroughs.png", dpi=160, bbox_inches="tight")
 plt.show()
-``` -->
+```
 
 ```{python}
 #| label: multi-listing-share-map
@@ -403,32 +444,64 @@ The dwelling stock also differs geospatially and so we combine Airbnb listing co
 import pandas as pd
 import geopandas as gpd
 
-# --- Table 100: dwelling stock ---
-stock = pd.read_excel(
-    "data/LiveTable100.ods",
-    engine="odf",                 # needed for .ods files (pip install odfpy)
-    sheet_name="[SHEET NAME]",    # the sheet for chosen year
-    skiprows=[N]                  # number of title rows above the headers
-)
+# --- Table 100: dwelling stock (GOV.UK live tables on dwelling stock) ---
+# Page: https://www.gov.uk/government/statistical-data-sets/live-tables-on-dwelling-stock-including-vacants
+# If GOV.UK replaces the file, copy the new Table 100 link from that page.
+STOCK_URL  = ("https://assets.publishing.service.gov.uk/media/"
+              "6a0dcbb05c3c79da61662e38/LiveTable100.ods")
+STOCK_YEAR = "2025"               # sheet for the year quoted in the text
 
-# Keep the three columns we need and rename them to something short
-stock = stock[["[CODE COLUMN]", "[NAME COLUMN]", "[TOTAL COLUMN]"]]
-stock.columns = ["code", "borough", "dwellings"]
+stock_file = download(STOCK_URL, BASE / "data" / "LiveTable100.ods")
 
-# Keep only London boroughs (their ONS codes all start with "E09")
-stock = stock[stock["code"].astype(str).str.startswith("E09")]
+# Pick the sheet whose name contains the year (needs odfpy: pip install odfpy)
+sheets = pd.ExcelFile(stock_file, engine="odf").sheet_names
+year_sheets = [s for s in sheets if STOCK_YEAR in str(s)]
+if not year_sheets:
+    raise ValueError(f"No sheet for {STOCK_YEAR} in Table 100. Sheets: {sheets}")
+raw = pd.read_excel(stock_file, engine="odf", sheet_name=year_sheets[0], header=None)
 
-# Make sure dwellings is stored as a number, not text
-stock["dwellings"] = pd.to_numeric(stock["dwellings"], errors="coerce")
+# The header row is the first row with a cell mentioning "code"
+# (this skips the title/notes rows above the table, however many there are)
+has_code = raw.apply(lambda r: r.astype(str).str.contains("code", case=False).any(), axis=1)
+if not has_code.any():
+    raise ValueError("Could not find the header row in Table 100.")
+hdr = has_code.idxmax()
+headers = raw.loc[hdr].astype(str).str.strip().tolist()
+body = raw.loc[hdr + 1:].reset_index(drop=True)
+body.columns = range(body.shape[1])
+
+# Code column = the one holding ONS codes; keep London boroughs (codes start with E09)
+is_code = body.apply(lambda c: c.astype(str).str.strip().str.match(r"^E\d{8}$").sum())
+code_i = int(is_code.idxmax())
+london_rows = body[body[code_i].astype(str).str.strip().str.startswith("E09")]
+
+# Name column = first text column after the code that is not a number
+name_i = next(i for i in body.columns[code_i + 1:]
+              if pd.to_numeric(london_rows[i], errors="coerce").isna().all())
+# Total column = the last header containing "total"
+total_i = max((i for i, h in enumerate(headers) if "total" in h.lower()), default=None)
+if total_i is None:
+    raise ValueError(f"No 'total' column in Table 100. Headers: {headers}")
+
+stock = pd.DataFrame({
+    "code":      london_rows[code_i].astype(str).str.strip(),
+    "borough":   london_rows[name_i].astype(str).str.strip(),
+    "dwellings": pd.to_numeric(london_rows[total_i], errors="coerce"),  # [x] / .. -> NaN
+}).reset_index(drop=True)
+
+assert len(stock) == 33, f"Expected 33 London boroughs, found {len(stock)}"
+print(f"Table 100 sheet '{year_sheets[0]}': '{headers[name_i]}' / '{headers[total_i]}'")
 
 # --- Borough boundaries ---
-# Named boroughs_stock so it does not overwrite `boroughs` (the Inside Airbnb
-# neighbourhoods GeoJSON used for the maps above)
-boroughs_stock = gpd.read_file("data/London_Boroughs.gpkg")
+# Reuse the Inside Airbnb borough polygons already loaded as `boroughs`
+# (map chunk above) - no separate boundary file needed. Both sources use
+# the same borough names, so we join on the name.
+boroughs_stock = boroughs.merge(stock, left_on="neighbourhood",
+                                right_on="borough", how="left")
 
-# Join stock figures onto the borough shapes using the shared ONS code
-boroughs_stock = boroughs_stock.merge(stock, left_on="[GPKG CODE COLUMN]",
-                                      right_on="code", how="left")
+unmatched = sorted(boroughs_stock.loc[boroughs_stock["dwellings"].isna(), "neighbourhood"])
+if unmatched:
+    raise ValueError(f"Boroughs with no Table 100 match (check spelling): {unmatched}")
 
 # --- Numbers used in the text below ---
 n_boroughs     = len(stock)
@@ -1116,14 +1189,5 @@ evidence would support that claim. Compare individual drafts next week.]
 
 ## References
 
-::: {#refs}
-:::
-
-- Alsudais, A. (2021) ‘Incorrect data in the widely used Inside Airbnb dataset’, *Decision Support Systems*, 141, 113453. [DOI](https://doi.org/10.1016/j.dss.2020.113453)
-- Central London Forward (2025) *Short Term Lets in Central London*. [Report](https://centrallondonforward.gov.uk/news/documents/2559/)
-- Cox, M. and Slee, T. (2016) *How Airbnb's Data Hid the Facts in New York City*. [Inside Airbnb](https://insideairbnb.com/research/how-airbnb-hid-the-facts-in-nyc/)
-- Inside Airbnb (2026) *London detailed listings, 19 June 2026 release*. [Download](https://data.insideairbnb.com/united-kingdom/england/london/2026-06-19/data/listings.csv.gz)
-
--https://orca.casa.ucl.ac.uk/~jreades/data/
 
 <!-- Draft AI disclosure for the group to review: ChatGPT assisted in drafting structure of some text, preparing and running the Python scenario analysis, and organising this QMD. -->
