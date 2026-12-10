@@ -412,7 +412,6 @@ plt.show()
 
 The share linked to multi-listing hosts also varies across boroughs, from 77.0% in Westminster to 30.6% in Hackney. These maps provide a starting point for the briefing.
 
-
 The dwelling stock also differs geospatially and so we combine Airbnb listing counts with borough-level dwelling estimates.
 
 **Dwellings per borough**. The London Datastore has a dwelling stock estimates by local authority district, at 31st March dataset, which is data from DCLG Table 125. The national source is the GOV.UK dwelling stock live tables, and Live table 100 gives a tenure breakdown. The tenure table is a more relevant base for a rent-gap argument than all dwellings. We use the 2025 figures, the closest available to the Inside Airbnb snapshot.
@@ -637,7 +636,7 @@ The highest rates are in `{python} q1_names_text`, led by `{python} f"{q1_top_ra
 | Review rate | 30%, 50% and 72% (50% central) | Inside Airbnb data assumptions (50%); \[source for 30% and 72%\] | A lower real rate means more homes over 90 nights |
 | Length of stay | 3 nights, or the listing's minimum if longer | Inside Airbnb data assumptions | Longer real stays mean more homes over 90 nights |
 
-: Assumptions used in Section 1 {#tbl-q1-assumptions}
+: Assumptions used in Section 1
 
 ## 2. How many professional landlords are there?
 
@@ -1363,11 +1362,11 @@ The proposal combines two measures with different effects. Registration creates 
 
 |   | Pros | Cons |
 |------------------------|------------------------|------------------------|
-| **Mayor** | Responds to public concern. Registration addresses the main weakness found in Section 1: no one knows how many nights homes are let. Endorsing it costs little, as a national register is due in `{python} Q["register"]` [@mhclg2026register]. | Council Tax rates are set by boroughs; the Mayor controls only the GLA precept (`{python} Q["precept"]` at Band D), so adopting the tax element promises something he cannot deliver. A register would also expose his own adviser. |
-| **Residents** | Enforcement aimed at the `{python} Q["hard_hosts"]` hosts letting `{python} Q["hard_homes"]` homes beyond the 90-night limit could return homes to long-term renting. Linking registration to council records could detect sub-let social housing. | Thresholds based on host accounts misfire (Section 2): the broad definition captures `{python} Q["h2"]` accounts, `{python} Q["drop_h"]` of which have exactly two homes, but misses single-property commercial lets. Occasional hosts face paperwork if the definition is loose. |
-| **City** | Better data for enforcing the 90-night rule; additional revenue for boroughs. | Lets available for at least `{python} Q["br_avail"]` nights and let for at least `{python} Q["br_let"]` pay business rates, not Council Tax [@keystone2025]. We estimate this covers `{python} Q["br_low"]`–`{python} Q["br_high"]` of professional listings and `{python} Q["br90_low"]`–`{python} Q["br90_high"]` of homes let beyond 90 nights, which a higher rate would miss. Boroughs can already charge a 100% second-home premium [@mhclg2024premium]. Operators may split accounts or move platforms. |
+| **Mayor** | Responds to public concern. Registration addresses the main weakness found in Section 1: no one knows how many nights homes are let. Endorsing it costs little, as a national register is due in `{python} Q["register"]` [@mhclg2026register]. No benchmark for 'out of control' or 'professional'. | Council Tax rates are set by boroughs; the Mayor controls only the GLA precept (`{python} Q["precept"]` at Band D), so adopting the tax element promises something he cannot deliver. A register would also expose his own adviser. The Mayor's adviser's lets undermine credibility; estimates rest on assumptions (range: {python} f"{over_low:`,}"`–`{python} f"{over_high:,}"` homes). |
+| **Residents** | Enforcement aimed at the `{python} Q["hard_hosts"]` hosts letting `{python} Q["hard_homes"]` homes beyond the 90-night limit could return homes to long-term renting. Linking registration to council records could detect sub-let social housing. | Thresholds based on host accounts misfire (Section 2): the broad definition captures `{python} Q["h2"]` accounts, `{python} Q["drop_h"]` of which have exactly two homes, but misses single-property commercial lets. Occasional hosts face paperwork if the definition is loose. Benefits as well as costs fall mostly in central boroughs. |
+| **City** | Better data for enforcing the 90-night rule; additional revenue for boroughs. | Lets available for at least `{python} Q["br_avail"]` nights and let for at least `{python} Q["br_let"]` pay business rates, not Council Tax [@keystone2025]. We estimate this covers `{python} Q["br_low"]`–`{python} Q["br_high"]` of professional listings and `{python} Q["br90_low"]`–`{python} Q["br90_high"]` of homes let beyond 90 nights, which a higher rate would miss. Boroughs can already charge a 100% second-home premium [@mhclg2024premium]. Operators may split accounts or move platforms. Hosts may remove listings or go unregistered. Tourist spending may fall. |
 
-: Likely pros and cons of the opposition's proposal {#tbl-q4}
+: Likely pros and cons of the opposition's proposal
 
 On balance, registration is worth adopting: it fills the evidence gap that prevents us from saying how large the problem is. The Council Tax element is poorly targeted. It misses the business-rated lets and falls on hosts below that threshold, for whom a 100% premium (`{python} Q["band_low"]`–`{python} Q["band_high"]` at Band D) equals `{python} Q["prem_low"]`–`{python} Q["prem_high"]` of median estimated revenue (`{python} Q["med_rev"]`), a `{python} Q["cost_word"]` cost. The Mayor can therefore support registration while showing that the tax element is largely redundant and outside his powers.
 
