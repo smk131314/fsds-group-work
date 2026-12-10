@@ -1250,13 +1250,13 @@ q3_entire.loc[~q3_entire[q3_occ].between(0,365), q3_occ] = np.nan
 q3_rows = []
 for threshold in [2, 3]:
     covered = q3_entire.loc[q3_entire['host_properties'].ge(threshold)]
-    hosts = covered['host_id'].dropna().unique()
+    q3_hosts = covered['host_id'].dropna().unique()
     q3_rows.append({
         'Minimum homes per host': threshold,
-        'Host accounts': len(hosts),
+        'Host accounts': len(q3_hosts),
         'Entire-home listings': len(covered),
         'Share of entire homes (%)': round(100 * len(covered) / len(q3_entire), 1),
-        'All room types': q3['host_id'].isin(hosts).sum()
+        'All room types': q3['host_id'].isin(q3_hosts).sum()
     })
 q3_reach = pd.DataFrame(q3_rows)
 display(q3_reach)
@@ -1421,13 +1421,8 @@ import numpy as np
 import geopandas as gpd
 import matplotlib.pyplot as plt
 
-url = "https://orca.casa.ucl.ac.uk/~jreades/data/20260917-London-listings.csv.gz"
-
-df = pd.read_csv(
-    url,
-    compression="gzip",
-    low_memory=False
-)
+# Reuse the snapshot already loaded as `df` at the top (no second download,
+# and no overwriting of `df`, which later sections depend on).
 
 
 from shapely.geometry import Point
@@ -1506,9 +1501,8 @@ from shapely.geometry import Point
 
 # 1. Load data
 
-url = "https://orca.casa.ucl.ac.uk/~jreades/data/20260917-London-listings.csv.gz"
-
-df = pd.read_csv(url, low_memory=False)
+# Reuse the snapshot already loaded as `df` at the top (no second download,
+# and no overwriting of `df`, which later sections depend on).
 
 # 2. Select entire-home listings
 
@@ -1728,7 +1722,8 @@ CONVERSION  = [0.3, 0.5, 0.7]   # assumed share of hard-core homes returning to 
 #   lenient : open nights + estimated booked nights >= 140
 BR_AVAIL, BR_LET = 140, 70
 q4 = ent[["id", "host_id", "availability_365", "estimated_occupancy_l365d", "over90"]].copy()
-q4["n_entire_host"] = q4["host_id"].map(hosts["n_entire"])
+q4_host_n = ent.groupby("host_id")["id"].size()          # entire homes per host (own copy)
+q4["n_entire_host"] = q4["host_id"].map(q4_host_n)
 q4["pro2"] = q4["n_entire_host"].ge(2)
 let70 = q4["estimated_occupancy_l365d"].ge(BR_LET)
 q4["br_strict"]  = let70 & q4["availability_365"].ge(BR_AVAIL)
