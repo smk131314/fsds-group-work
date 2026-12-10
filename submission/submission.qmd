@@ -1286,33 +1286,100 @@ A listing ID identifies an advertisement, and multiple advertisements can refer 
 
 Alsudais (2021) highlights the importance of recording the exact Inside Airbnb release for reproducibility. Cox and Slee's (2016) New York analysis illustrates how changes in listing visibility can alter estimates of multi-listing activity. The scenario counts here are tied to the specified London snapshot.
 
+```{python}
+#| label: q45-numbers
+#| include: false
+# Every number in Sections 4 and 5 comes from here. Builds on `df`, `ent`,
+# `hosts`, `rev`, `r2`, `r3` and `K` from Section 2, so all figures use the
+# same 17 September 2026 snapshot as Sections 1 and 2.
+
+# ---------- External figures (update if a newer release appears) ----------
+REGISTER_START = "March 2027"   # national short-let register, GOV.UK guidance updated 2 Oct 2026
+BAND_D_LOW  = 1643.44   # RBKC Band D 2026-27 incl. GLA precept (central borough, low bill)
+BAND_D_HIGH = 2392      # England average Band D 2026-27 (MHCLG, March 2026)
+GLA_PRECEPT = 510.51    # Mayor's Band D precept 2026-27, 32 boroughs (GLA budget)
+TA_LONDON   = 75_800    # homeless households in temporary accommodation, London, Sep 2025
+TA_DATE     = "September 2025"
+CONVERSION  = [0.3, 0.5, 0.7]   # assumed share of hard-core homes returning to long-term letting
+
+# ---------- Business-rates test (VOA, since April 2023) ----------
+# A short let is assessed for business rates, not Council Tax, if it was
+# available for >= 140 nights AND actually let for >= 70 nights in a year.
+# `availability_365` counts nights still open in the NEXT year, so nights already
+# booked are missing from it. We therefore use two proxies for "available":
+#   strict  : open nights alone >= 140
+#   lenient : open nights + estimated booked nights >= 140
+BR_AVAIL, BR_LET = 140, 70
+q4 = ent[["id", "host_id", "availability_365", "estimated_occupancy_l365d", "over90"]].copy()
+q4["n_entire_host"] = q4["host_id"].map(hosts["n_entire"])
+q4["pro2"] = q4["n_entire_host"].ge(2)
+let70 = q4["estimated_occupancy_l365d"].ge(BR_LET)
+q4["br_strict"]  = let70 & q4["availability_365"].ge(BR_AVAIL)
+q4["br_lenient"] = let70 & (q4["availability_365"] + q4["estimated_occupancy_l365d"]).ge(BR_AVAIL)
+
+pro = q4.loc[q4["pro2"]]
+br_low, br_high = pro["br_strict"].mean() * 100, pro["br_lenient"].mean() * 100
+hard = q4.loc[q4["over90"]]                       # homes estimated to be let > 90 nights
+br90_low, br90_high = hard["br_strict"].mean() * 100, hard["br_lenient"].mean() * 100
+
+# ---------- Size of a 100% premium relative to revenue ----------
+# Premium = one extra Band D bill. Compared with the median estimated revenue of
+# professional listings that would stay on Council Tax (strict proxy) and earn anything.
+rev_by_id = rev.set_index("id")["rev_imputed"]
+stay_ct = pro.loc[~pro["br_strict"], "id"].map(rev_by_id)
+med_rev_ct = stay_ct[stay_ct > 0].median()
+prem_low, prem_high = BAND_D_LOW / med_rev_ct * 100, BAND_D_HIGH / med_rev_ct * 100
+cost_word = "small" if prem_high < 20 else "material"
+
+# ---------- Homes that could return (Section 5) ----------
+hard_hosts, hard_homes = int(r3["hosts_over90_def"]), int(r3["listings_over90_def"])
+returned = {c: round(hard_homes * c) for c in CONVERSION}
+ret_low, ret_mid, ret_high = returned[0.3], returned[0.5], returned[0.7]
+
+def pct1(x): return f"{x:.0f}%"
+def gbp0(x): return f"£{x:,.0f}"
+
+Q = dict(
+    register=REGISTER_START, precept=gbp0(GLA_PRECEPT),
+    h2=K["h2"], drop_h=K["drop_h"], single=K["single"],
+    hard_hosts=num(hard_hosts), hard_homes=num(hard_homes),
+    br_avail=BR_AVAIL, br_let=BR_LET,
+    br_low=pct1(br_low), br_high=pct1(br_high),
+    br90_low=pct1(br90_low), br90_high=pct1(br90_high),
+    band_low=gbp0(BAND_D_LOW), band_high=gbp0(BAND_D_HIGH),
+    med_rev=gbp(med_rev_ct), prem_low=pct1(prem_low), prem_high=pct1(prem_high),
+    cost_word=cost_word,
+    ret_low=num(ret_low), ret_mid=num(ret_mid), ret_high=num(ret_high),
+    conv_low=pct1(CONVERSION[0] * 100), conv_high=pct1(CONVERSION[-1] * 100),
+    ta=num(TA_LONDON), ta_date=TA_DATE,
+    ta_low=f"{ret_low / TA_LONDON:.0%}", ta_high=f"{ret_high / TA_LONDON:.0%}",
+)
+pd.Series(Q).to_csv(out_dir / "q45_numbers.csv")
+```
+
 ## 4. What are the likely benefits and drawbacks?
 
-<!-- Group section. Assign a lead during integration. -->
-
-The proposal combines two measures with different effects. Registration creates information; a higher Council Tax rate changes incentives. Their pros and cons differ for each group (Table 3).
+The proposal combines two measures with different effects. Registration creates information; a higher Council Tax rate changes incentives. Their pros and cons differ for each group (@tbl-q4).
 
 |   | Pros | Cons |
 |------------------------|------------------------|------------------------|
-| **Mayor** | Responds to public concern. Registration addresses the main weakness found in Section 1: no one knows how many nights homes are let. Endorsing it costs little, as a national register is due in March 2027. | Council Tax rates are set by boroughs; the Mayor controls only the GLA precept, so adopting the tax element promises something he cannot deliver. A register would also expose his own adviser. |
-| **Residents** | Enforcement aimed at the 881 hosts letting 6,475 homes beyond the 90-night limit could return homes to long-term renting. Linking registration to council records could detect sub-let social housing. | Thresholds based on host accounts misfire (Section 2): the broad definition captures 5,175 accounts, many with just two homes, but misses single-property commercial lets. Occasional hosts face paperwork if the definition is loose. |
-| **City** | Better data for enforcing the 90-night rule; additional revenue for boroughs. | The most intensive lets (available ≥140 days, let ≥70) are assessed for business rates, not Council Tax, so a higher rate largely misses them \[X% of professional listings, our estimate\]. Boroughs can already charge a 100% second-home premium. Operators may split accounts or move platforms. |
+| **Mayor** | Responds to public concern. Registration addresses the main weakness found in Section 1: no one knows how many nights homes are let. Endorsing it costs little, as a national register is due in `{python} Q["register"]` [@mhclg2026register]. | Council Tax rates are set by boroughs; the Mayor controls only the GLA precept (`{python} Q["precept"]` at Band D), so adopting the tax element promises something he cannot deliver. A register would also expose his own adviser. |
+| **Residents** | Enforcement aimed at the `{python} Q["hard_hosts"]` hosts letting `{python} Q["hard_homes"]` homes beyond the 90-night limit could return homes to long-term renting. Linking registration to council records could detect sub-let social housing. | Thresholds based on host accounts misfire (Section 2): the broad definition captures `{python} Q["h2"]` accounts, `{python} Q["drop_h"]` of which have exactly two homes, but misses single-property commercial lets. Occasional hosts face paperwork if the definition is loose. |
+| **City** | Better data for enforcing the 90-night rule; additional revenue for boroughs. | Lets available for at least `{python} Q["br_avail"]` nights and let for at least `{python} Q["br_let"]` pay business rates, not Council Tax [@keystone2025]. We estimate this covers `{python} Q["br_low"]`–`{python} Q["br_high"]` of professional listings and `{python} Q["br90_low"]`–`{python} Q["br90_high"]` of homes let beyond 90 nights, which a higher rate would miss. Boroughs can already charge a 100% second-home premium [@mhclg2024premium]. Operators may split accounts or move platforms. |
 
-On balance, registration is worth adopting: it fills the evidence gap that prevents us from saying how large the problem is. The Council Tax element is poorly targeted. It falls hardest on the hosts least able to switch to business rates, and its likely cost is small relative to estimated short-let revenue \[Y%\]. The Mayor can therefore support registration while showing that the tax element is redundant and outside his powers.
+: Likely pros and cons of the opposition's proposal {#tbl-q4}
+
+On balance, registration is worth adopting: it fills the evidence gap that prevents us from saying how large the problem is. The Council Tax element is poorly targeted. It misses the business-rated lets and falls on hosts below that threshold, for whom a 100% premium (`{python} Q["band_low"]`–`{python} Q["band_high"]` at Band D) equals `{python} Q["prem_low"]`–`{python} Q["prem_high"]` of median estimated revenue (`{python} Q["med_rev"]`), a `{python} Q["cost_word"]` cost. The Mayor can therefore support registration while showing that the tax element is largely redundant and outside his powers.
 
 ## 5. Can the story be reframed around social mobility or housing opportunity?
 
-<!-- Group section. Assign a lead during integration. -->
-
-\[Use the findings to draft a defensible public message. Explain whose housing opportunities could improve, through what action, and what evidence would support that claim. Compare individual drafts next week.\]
-
 Yes, but only if the message is about returning homes rather than punishing hosts, and only as far as the evidence allows.
 
-**Whose opportunities.** The clearest beneficiaries are long-term renters and households waiting for social housing. Most hosts are not the problem: 80% list a single home, and for many Londoners occasional letting helps cover the cost of living in the city. A message that protects them while targeting commercial operators is fairer than the opposition's account-count threshold, which treats a two-flat owner like a portfolio operator (Section 2).
+**Whose opportunities.** The clearest beneficiaries are long-term renters and households waiting for social housing. Most hosts are not the problem: `{python} Q["single"]` have a single listing, and for many Londoners occasional letting helps cover the cost of living in the city. A message that protects them while targeting commercial operators is fairer than the opposition's account-count threshold, which treats a two-flat owner like a portfolio operator (Section 2).
 
-**Through what action.** The 881 hosts letting 6,475 homes beyond 90 nights are already breaking an existing rule. Enforcing that rule, supported by the national register and by linking it to Council Tax and social-housing tenancy records, could return those homes to long-term use. The same data-linking would detect council homes sub-let on short-term platforms, the very case that started this story. The Mayor can present this as closing the gap the adviser exploited, rather than defending it.
+**Through what action.** The `{python} Q["hard_hosts"]` hosts letting `{python} Q["hard_homes"]` homes beyond 90 nights are already breaking an existing rule. Enforcing that rule, supported by the national register and by linking it to Council Tax and social-housing tenancy records, could return those homes to long-term use. The same data-linking would detect council homes sub-let on short-term platforms, the very case that started this story. The Mayor can present this as closing the gap the adviser exploited, rather than defending it.
 
-**What evidence supports it.** We can estimate how many homes could return: between \[lower\] and 6,475, depending on how many hosts switch to long-term letting rather than selling or leaving them empty. This equals roughly \[Z\]% of London households in temporary accommodation \[source\]. We cannot claim that rents will fall by a specific amount. Studies elsewhere find that short-term lets raise rents only modestly and unevenly \[Barron, Kung and Proserpio, 2021; check figures\], and our estimates of nights booked are uncertain (Section 1).
+**What evidence supports it.** If `{python} Q["conv_low"]`–`{python} Q["conv_high"]` of these homes returned to long-term letting rather than being sold or left empty, between `{python} Q["ret_low"]` and `{python} Q["ret_high"]` homes would become available. That equals `{python} Q["ta_low"]`–`{python} Q["ta_high"]` of the `{python} Q["ta"]` London households in temporary accommodation in `{python} Q["ta_date"]` [@gla2026ta]: meaningful, but not a solution on its own. We cannot claim that rents will fall by a specific amount. Studies elsewhere find that short-term lets raise rents only modestly and unevenly [@barron2021], and our estimates of nights booked are uncertain (Section 1).
 
 **Suggested message:** *"Homes for Londoners, not hidden hotels: we will protect families who let their home while away, enforce the law on those who don't live in what they let, and put council homes back in the hands of the people waiting for them."*
 
