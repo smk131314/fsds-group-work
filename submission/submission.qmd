@@ -425,9 +425,6 @@ plt.show()
 
 The share linked to multi-listing hosts also varies across boroughs, from 77.0% in Westminster to 30.6% in Hackney. These maps provide a starting point for the briefing. 
 
-<!-- add: distribution disgram by borough
-add: distribution diagram in whole london-->
-
 The dwelling stock also differs geospatially and so we combine Airbnb listing counts with borough-level dwelling estimates. 
 
 **Dwellings per borough**. The London Datastore has a dwelling stock estimates by local authority district, at 31st March dataset, which is data from DCLG Table 125. The national source is the GOV.UK dwelling stock live tables, and Live table 100 gives a tenure breakdown. The tenure table is a more relevant base for a rent-gap argument than all dwellings. We use the 2025 figures, the closest available to the Inside Airbnb snapshot.
@@ -1554,18 +1551,19 @@ Alternative measures, such as expanding social housing provision and addressing 
 
 ## 4. What are the likely benefits and drawbacks?
 
-<!-- Group section. Assign a lead during integration. -->
-[Compare the implications for the Mayor, residents and the city.
-Discuss registration and higher Council Tax separately, since each
-has different effects and implementation requirements. Everyone can
-draft a paragraph. Combine the strongest arguments next week.]
+- Regulation should reflect borough-level housing pressures and differences in host profiles, rather than listing density alone.
+
+- Registration should prioritise identifying commercial operators while avoiding disproportionate regulatory burdens on occasional hosts.
+
+- Higher Council Tax may discourage commercial activity, but its effectiveness depends on operators’ profitability and sensitivity to additional costs.
+
 
 ## 5. Can the story be reframed around social mobility or housing opportunity?
 
-<!-- Group section. Assign a lead during integration. -->
-[Use the findings to draft a defensible public message. Explain whose
-housing opportunities could improve, through what action, and what
-evidence would support that claim. Compare individual drafts next week.]
+- Housing opportunity should be framed around access to affordable, secure housing rather than simply reducing short-term rental activity.
+- Short-term rental regulation should complement wider housing policies, including social housing provision and rent regulation.
+- Policy evaluation should extend beyond Airbnb data to existing evidence on housing affordability, residential supply and socioeconomic inequality.
+
 
 ## References
 
