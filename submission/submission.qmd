@@ -55,15 +55,12 @@ We, Geo-Pandas Express, pledge our honour that the work presented in this assess
 
 Date: {last-modified}
 
-Student numbers: 
-Seungmin Kim(24215757)
-Boya Hou(26130913)
-Nicole Okwoche (23020677)
+Student numbers: Seungmin Kim(24215757) Boya Hou(26130913) Nicole Okwoche (23020677)
 
 ## Priorities for Feedback
 
 - Does the briefing clearly distinguish between Airbnb listings and the properties that could be subject to registration or higher Council Tax?
-- Is there cohesion in the briefing throughout? 
+- Is there cohesion in the briefing throughout?
 
 {{< pagebreak >}}
 
@@ -72,24 +69,14 @@ Nicole Okwoche (23020677)
 ## Executive summary
 
 <!-- TODO: Complete together after the other sections are drafted. -->
-The opposition proposes requiring professional landlords to register their properties and pay higher Council Tax. The proposal leaves open how a professional landlord would be identified and which properties would fall within scope. This briefing examines the scale of short-term letting in London and how assumptions about eligibility change the proposal's estimated reach.
 
+The opposition proposes requiring professional landlords to register their properties and pay higher Council Tax. The proposal leaves open how a professional landlord would be identified and which properties would fall within scope. This briefing examines the scale of short-term letting in London and how assumptions about eligibility change the proposal's estimated reach.
 
 ## Policy context
 
-Central London Forward (2025, p. 15) recommends distinguishing
-**professional short-term letting** from **occasional letting**. It describes
-professional short-term letting as the commercial letting of an entire
-property that is not used as a primary residence. Occasional letting can
-include renting out a main home while the resident is away or letting
-part of it while the host is present.
+Central London Forward (2025, p. 15) recommends distinguishing **professional short-term letting** from **occasional letting**. It describes professional short-term letting as the commercial letting of an entire property that is not used as a primary residence. Occasional letting can include renting out a main home while the resident is away or letting part of it while the host is present.
 
-This distinction matters for the proposal. An entire-home listing could
-be a home let occasionally or a property used for commercial short-term
-letting. The Inside Airbnb data identify the listing type, but they do
-not show whether the property is a primary residence. We therefore use
-the number of entire-home listings per host account to test how different
-definitions of professional hosting would change the proposal’s reach.
+This distinction matters for the proposal. An entire-home listing could be a home let occasionally or a property used for commercial short-term letting. The Inside Airbnb data identify the listing type, but they do not show whether the property is a primary residence. We therefore use the number of entire-home listings per host account to test how different definitions of professional hosting would change the proposal’s reach.
 
 To assess the claim that Airbnb is ‘out of control’ in London, we first examine how entire-home listings are distributed across boroughs and compare their numbers with local housing stock. This shows where entire-home listings make up a larger share relative to the size of the local housing market. We then count how many host accounts meet each proposed threshold and estimate how many listings the proposal could cover under each definition.
 
@@ -274,7 +261,7 @@ print(f"Entire-home or apartment listings: {n_entire_homes:,}")
 
 We focus on entire-home listings ，because they are the most relevant to our question about the use of whole dwellings for short-term lettingCentral London Forward（2025）. Some may be primary residences let occasionally, which the data do not allow us to identify. We also report a broader scenario covering all listing types advertised by qualifying hosts.
 
-The September 2026 snapshot shows that entire-home Airbnb listings are unevenly distributed across London. Westminster, Kensington and Chelsea, and Camden together account for 30.4% of London’s 61,074 entire-home listings. 
+The September 2026 snapshot shows that entire-home Airbnb listings are unevenly distributed across London. Westminster, Kensington and Chelsea, and Camden together account for 30.4% of London’s 61,074 entire-home listings.
 
 ```{python}
 #| label: number of homes listed
@@ -423,17 +410,14 @@ fig.savefig("london_airbnb_multi_listing_share.png", dpi=160, bbox_inches="tight
 plt.show()
 ```
 
-The share linked to multi-listing hosts also varies across boroughs, from 77.0% in Westminster to 30.6% in Hackney. These maps provide a starting point for the briefing. 
+The share linked to multi-listing hosts also varies across boroughs, from 77.0% in Westminster to 30.6% in Hackney. These maps provide a starting point for the briefing.
 
-<!-- add: distribution disgram by borough
-add: distribution diagram in whole london-->
 
-The dwelling stock also differs geospatially and so we combine Airbnb listing counts with borough-level dwelling estimates. 
+The dwelling stock also differs geospatially and so we combine Airbnb listing counts with borough-level dwelling estimates.
 
 **Dwellings per borough**. The London Datastore has a dwelling stock estimates by local authority district, at 31st March dataset, which is data from DCLG Table 125. The national source is the GOV.UK dwelling stock live tables, and Live table 100 gives a tenure breakdown. The tenure table is a more relevant base for a rent-gap argument than all dwellings. We use the 2025 figures, the closest available to the Inside Airbnb snapshot.
 
-**Borough boundaries**. The GLA's London Boroughs dataset: Official Ordnance Survey polygons showing Borough boundaries and reference code to link to national statistics, under the Open Government Licence. 
-
+**Borough boundaries**. The GLA's London Boroughs dataset: Official Ordnance Survey polygons showing Borough boundaries and reference code to link to national statistics, under the Open Government Licence.
 
 ```{python}
 #| include: false
@@ -514,10 +498,7 @@ small_name, small_n = smallest["borough"], f"{smallest['dwellings']:,.0f}"
 large_name, large_n = largest["borough"],  f"{largest['dwellings']:,.0f}"
 ```
 
-
-
 ## 1. Is Airbnb out of control in London?
-
 
 ```{python}
 #| label: q1-filters
@@ -645,15 +626,15 @@ For the Mayor, this means short-term letting is **not** 'out of control' across 
 
 The listing fields do not cover homes in the boroughs other than Airbnb listings. We need to check housing stock to compare and test for scale and concentration *relative* to local housing.
 
-![Active entire-home listings per 1,000 dwellings, by borough](data/clean/q1_per_1000_map.png){#fig-q1-rate width=85%}
+![Active entire-home listings per 1,000 dwellings, by borough](data/clean/q1_per_1000_map.png){#fig-q1-rate width="85%"}
 
 The City of London has a very low listing count relative to other boroughs with high rates so that we will treat it separately [@pragnell2020]. However, as the next boroughs have a similar or close per-1000 rate to that of the City of London, we deduce that the colour scale isn't being stretched and so the map will remain as is.
 
 The highest rates are in `{python} q1_names_text`, led by `{python} f"{q1_top_rate:.0f}"` active entire homes per 1,000 dwellings, compared with `{python} f"{q1_london_rate:.0f}"` across London as a whole and `{python} f"{q1_low_rate:.0f}"` in `{python} q1_low_name`, the lowest borough (@fig-q1-rate). Though the City of London has the highest rate (`{python} f"{q1_city_rate:.0f}"` per 1,000), this is based on only `{python} f"{q1_city_listings:,.0f}"` listings in a small residential base, so it was not treated as comparable.
 
 | Assumption | Value used | Reason / source | If it's wrong |
-|---|---|---|---|
-| Review rate | 30%, 50% and 72% (50% central) | Inside Airbnb data assumptions (50%); [source for 30% and 72%] | A lower real rate means more homes over 90 nights |
+|------------------|------------------|------------------|------------------|
+| Review rate | 30%, 50% and 72% (50% central) | Inside Airbnb data assumptions (50%); \[source for 30% and 72%\] | A lower real rate means more homes over 90 nights |
 | Length of stay | 3 nights, or the listing's minimum if longer | Inside Airbnb data assumptions | Longer real stays mean more homes over 90 nights |
 
 : Assumptions used in Section 1 {#tbl-q1-assumptions}
@@ -1177,16 +1158,15 @@ Most hosts are occasional: `{python} K["single"]` have a single listing. Yet mul
 
 The choice between the two thresholds matters less than it might appear. Moving from two homes to three removes `{python} K["drop_h"]` of hosts but only `{python} K["drop_l"]` of listings (@fig-threshold). In other words, the narrow definition halves the number of landlords a register would need to process while still covering `{python} K["l3"]` homes, because most of the hosts it drops own exactly two.
 
-![Hosts and listings caught by each candidate definition](data/clean/fig3_definition_2_vs_3.png){#fig-threshold width=85%}
+![Hosts and listings caught by each candidate definition](data/clean/fig3_definition_2_vs_3.png){#fig-threshold width="85%"}
 
 What is counted matters more than where the line is drawn. If we count only listings reviewed in the past year, the narrow group falls to `{python} K["h3_active"]` hosts. If we count only homes estimated to be let for more than 90 nights a year (already the legal limit for entire homes in London), it falls to `{python} K["h3_90"]` hosts with `{python} K["l3_90"]` homes (@fig-funnel). This hard core is breaking an existing rule, not exploiting a missing one.
 
-![From all hosts to high-intensity operators](data/clean/fig5_funnel.png){#fig-funnel width=85%}
+![From all hosts to high-intensity operators](data/clean/fig5_funnel.png){#fig-funnel width="85%"}
 
 Professional hosts are not spread evenly. They run `{python} K["ldn_pro"]` of entire homes across London, but `{python} K["b1p"]` in the `{python} K["b1"]` and `{python} K["b2p"]` in `{python} K["b2"]`, against `{python} K["blp"]` in `{python} K["bl"]` (@fig-borough).
 
-![Share of entire-home listings run by professional hosts, by borough](data/clean/fig7_borough_pro_share.png){#fig-borough width=85%}
-
+![Share of entire-home listings run by professional hosts, by borough](data/clean/fig7_borough_pro_share.png){#fig-borough width="85%"}
 :::
 
 ### How much do they earn?
@@ -1196,11 +1176,11 @@ Professional hosts are not spread evenly. They run `{python} K["ldn_pro"]` of en
 
 Professional hosts earn a disproportionate share of Airbnb revenue (@fig-revenue-share). Among hosts with any bookings, the top 10% earned `{python} K["top10_rev"]` of revenue last year, compared with 48% in New York [@wachsmuth2018]. As in US cities, these gains accrue to those who already own more than one property [@bivens2019], and so widen the gap between London's housing "haves" and "have-nots" [@travers2016].
 
-![Share of hosts, listings and estimated revenue under each definition](data/clean/fig8_revenue_share.png){#fig-revenue-share width=85%}
+![Share of hosts, listings and estimated revenue under each definition](data/clean/fig8_revenue_share.png){#fig-revenue-share width="85%"}
 
 Size, however, is a poor guide to earnings. The 20 largest accounts list `{python} K["top20_ent"]` of entire homes but earn only `{python} K["top20_rev"]` of revenue (@fig-top20). A threshold based on listing counts will therefore catch dormant accounts while missing smaller, high-earning operators.
 
-![The 20 largest accounts: listings and estimated revenue](data/clean/fig6_top20_hosts_revenue.png){#fig-top20 width=85%}
+![The 20 largest accounts: listings and estimated revenue](data/clean/fig6_top20_hosts_revenue.png){#fig-top20 width="85%"}
 
 It is important to note that revenue is estimated: the quoted nightly price multiplied by estimated nights booked. `{python} K["no_price"]` of listings have no price; we fill these with the borough and room-type median, which changes the headline shares by about one percentage point.
 :::
@@ -1213,16 +1193,15 @@ It is important to note that revenue is estimated: the quoted nightly price mult
 Counting accounts will **overstate** professional landlords where large accounts are letting agents managing homes for many owners; the opposition's proposal does not say whether agent or owner would register. It will **understate** them where owners split homes across family or company accounts, which a threshold would encourage. `{python} K["out3"]` of narrow-definition hosts also appear to list homes outside London, which we exclude. Finally, the data cannot distinguish owned, sub-let and council homes. The adviser's council flat would only be found by linking listings to HM Land Registry and council tax records.
 :::
 
-
 ## 3. How many properties could the proposal affect?
 
 *Boya*
 
 ### Scope and method
 
-Central London Forward (2025, p. 15) distinguishes professional short-term letting from occasional letting of a primary residence. 
+Central London Forward (2025, p. 15) distinguishes professional short-term letting from occasional letting of a primary residence.
 
-The Inside Airbnb data do not identify primary residences. 
+The Inside Airbnb data do not identify primary residences.
 
 ```{python}
 #chatgpt is used for coding help
@@ -1307,24 +1286,36 @@ A listing ID identifies an advertisement, and multiple advertisements can refer 
 
 Alsudais (2021) highlights the importance of recording the exact Inside Airbnb release for reproducibility. Cox and Slee's (2016) New York analysis illustrates how changes in listing visibility can alter estimates of multi-listing activity. The scenario counts here are tied to the specified London snapshot.
 
-
-
 ## 4. What are the likely benefits and drawbacks?
 
 <!-- Group section. Assign a lead during integration. -->
-[Compare the implications for the Mayor, residents and the city.
-Discuss registration and higher Council Tax separately, since each
-has different effects and implementation requirements. Everyone can
-draft a paragraph. Combine the strongest arguments next week.]
+
+The proposal combines two measures with different effects. Registration creates information; a higher Council Tax rate changes incentives. Their pros and cons differ for each group (Table 3).
+
+|   | Pros | Cons |
+|------------------------|------------------------|------------------------|
+| **Mayor** | Responds to public concern. Registration addresses the main weakness found in Section 1: no one knows how many nights homes are let. Endorsing it costs little, as a national register is due in March 2027. | Council Tax rates are set by boroughs; the Mayor controls only the GLA precept, so adopting the tax element promises something he cannot deliver. A register would also expose his own adviser. |
+| **Residents** | Enforcement aimed at the 881 hosts letting 6,475 homes beyond the 90-night limit could return homes to long-term renting. Linking registration to council records could detect sub-let social housing. | Thresholds based on host accounts misfire (Section 2): the broad definition captures 5,175 accounts, many with just two homes, but misses single-property commercial lets. Occasional hosts face paperwork if the definition is loose. |
+| **City** | Better data for enforcing the 90-night rule; additional revenue for boroughs. | The most intensive lets (available ≥140 days, let ≥70) are assessed for business rates, not Council Tax, so a higher rate largely misses them \[X% of professional listings, our estimate\]. Boroughs can already charge a 100% second-home premium. Operators may split accounts or move platforms. |
+
+On balance, registration is worth adopting: it fills the evidence gap that prevents us from saying how large the problem is. The Council Tax element is poorly targeted. It falls hardest on the hosts least able to switch to business rates, and its likely cost is small relative to estimated short-let revenue \[Y%\]. The Mayor can therefore support registration while showing that the tax element is redundant and outside his powers.
 
 ## 5. Can the story be reframed around social mobility or housing opportunity?
 
 <!-- Group section. Assign a lead during integration. -->
-[Use the findings to draft a defensible public message. Explain whose
-housing opportunities could improve, through what action, and what
-evidence would support that claim. Compare individual drafts next week.]
+
+\[Use the findings to draft a defensible public message. Explain whose housing opportunities could improve, through what action, and what evidence would support that claim. Compare individual drafts next week.\]
+
+Yes, but only if the message is about returning homes rather than punishing hosts, and only as far as the evidence allows.
+
+**Whose opportunities.** The clearest beneficiaries are long-term renters and households waiting for social housing. Most hosts are not the problem: 80% list a single home, and for many Londoners occasional letting helps cover the cost of living in the city. A message that protects them while targeting commercial operators is fairer than the opposition's account-count threshold, which treats a two-flat owner like a portfolio operator (Section 2).
+
+**Through what action.** The 881 hosts letting 6,475 homes beyond 90 nights are already breaking an existing rule. Enforcing that rule, supported by the national register and by linking it to Council Tax and social-housing tenancy records, could return those homes to long-term use. The same data-linking would detect council homes sub-let on short-term platforms, the very case that started this story. The Mayor can present this as closing the gap the adviser exploited, rather than defending it.
+
+**What evidence supports it.** We can estimate how many homes could return: between \[lower\] and 6,475, depending on how many hosts switch to long-term letting rather than selling or leaving them empty. This equals roughly \[Z\]% of London households in temporary accommodation \[source\]. We cannot claim that rents will fall by a specific amount. Studies elsewhere find that short-term lets raise rents only modestly and unevenly \[Barron, Kung and Proserpio, 2021; check figures\], and our estimates of nights booked are uncertain (Section 1).
+
+**Suggested message:** *"Homes for Londoners, not hidden hotels: we will protect families who let their home while away, enforce the law on those who don't live in what they let, and put council homes back in the hands of the people waiting for them."*
 
 ## References
-
 
 <!-- Draft AI disclosure for the group to review: ChatGPT assisted in drafting structure of some text, preparing and running the Python scenario analysis, and organising this QMD. -->
