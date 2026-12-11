@@ -1264,36 +1264,30 @@ K = dict(
 ::: summary
 **Key findings**
 
-- **`{python} K["h3"]`–`{python} K["h2"]` Professional Hosts:** Only `{python} K["h3p"]`–`{python} K["h2p"]` of London's `{python} K["n_hosts"]` hosts meet our definitions, yet they control `{python} K["l3p"]`–`{python} K["l2p"]` of all entire-home listings.
-- **`{python} K["rev3"]` of Revenue:** Hosts with three or more entire homes earn an estimated `{python} K["rev3"]` of all host revenue.
-- **`{python} K["h3_90"]` Hosts Over the Limit:** `{python} K["h3_90"]` hosts run three or more homes estimated to exceed London's 90-night cap, which existing law already covers.
-- **Accounts, Not Owners:** Platform data cannot show who owns each home, which any register would need.
+- **`{python} K["h3"]`–`{python} K["h2"]` professional hosts:** `{python} K["h3p"]`–`{python} K["h2p"]` of London's `{python} K["n_hosts"]` hosts control `{python} K["l3p"]`–`{python} K["l2p"]` of entire-home listings.
+- **`{python} K["rev3"]` of revenue** goes to hosts with three or more entire homes.
+- **`{python} K["h3_90"]` hosts** run three or more homes likely exceeding the 90-night cap, which existing law already covers.
+- **Accounts, not owners:** platform data cannot show who owns each home.
 :::
 
 ### Defining a professional landlord
 
 ::: definition
-*Airbnb does not tell us who owns a home, only which account lists it. We therefore define professional landlords by what their listings reveal, and test two thresholds rather than one.*
-
-The term "home sharing" suggests a resident renting a spare room, or letting their flat while on holiday. A host with more than one entire-home listing cannot fit that description, since only one of those homes can be their primary residence [@wachsmuth2018]. We define a professional host as one with **two or more** entire-home listings in London (the broad definition), and test a narrower threshold of **three or more**. The broad definition is the minimum at which a host must be letting a home they do not live in; it would also capture the Mayor's adviser, if both of his lets are entire homes. The narrow definition allows for one incidental property, such as an inherited flat, and isolates hosts running a portfolio. Private-room listings are excluded, because letting a spare room does not remove a home from the long-term market.
+Airbnb shows which account lists a home, not who owns it, so we define professional landlords by their listings. A host with several entire homes is not "home sharing", since only one can be their primary residence [@wachsmuth2018]. Our broad definition, **two or more** entire homes, is the minimum at which a host must let a home they do not live in; it would capture the Mayor's adviser if both his lets are entire homes. The narrow definition, **three or more**, allows for one incidental property, such as an inherited flat. Private rooms are excluded, as they do not remove a home from the long-term market.
 :::
 
 ### How many are there?
 
 ::: description
-*A small minority of hosts control a large share of London's entire homes, concentrated in central boroughs.*
-
-Most hosts are occasional: `{python} K["single"]` have a single listing. Yet multi-listing hosts hold `{python} K["multi_list"]` of all listings. Entire homes are more concentrated still. The top 10% of hosts list `{python} K["top10"]` of them.
-
-The choice between the two thresholds matters less than it might appear. Moving from two homes to three removes `{python} K["drop_h"]` of hosts but only `{python} K["drop_l"]` of listings (@fig-threshold). In other words, the narrow definition halves the number of landlords a register would need to process while still covering `{python} K["l3"]` homes, because most of the hosts it drops own exactly two.
+`{python} K["single"]` of hosts have one listing, yet the top 10% list `{python} K["top10"]` of entire homes. Moving from two homes to three removes `{python} K["drop_h"]` of hosts but only `{python} K["drop_l"]` of listings (@fig-threshold), halving a register's caseload while still covering `{python} K["l3"]` homes.
 
 ![Hosts and listings caught by each candidate definition](data/clean/fig3_definition_2_vs_3.png){#fig-threshold width="85%"}
 
-What is counted matters more than where the line is drawn. If we count only listings reviewed in the past year, the narrow group falls to `{python} K["h3_active"]` hosts. If we count only homes estimated to be let for more than 90 nights a year (already the legal limit for entire homes in London), it falls to `{python} K["h3_90"]` hosts with `{python} K["l3_90"]` homes (@fig-funnel). This hard core is breaking an existing rule, not exploiting a missing one.
+What is counted matters more than the threshold. Counting only listings reviewed in the past year, the narrow group falls to `{python} K["h3_active"]` hosts; counting only homes likely let over 90 nights, to `{python} K["h3_90"]` hosts with `{python} K["l3_90"]` homes (@fig-funnel). This hard core is breaking an existing rule, not exploiting a missing one.
 
 ![From all hosts to high-intensity operators](data/clean/fig5_funnel.png){#fig-funnel width="85%"}
 
-Professional hosts are not spread evenly. They run `{python} K["ldn_pro"]` of entire homes across London, but `{python} K["b1p"]` in the `{python} K["b1"]` and `{python} K["b2p"]` in `{python} K["b2"]`, against `{python} K["blp"]` in `{python} K["bl"]` (@fig-borough).
+Their share of entire homes is `{python} K["ldn_pro"]` London-wide, but `{python} K["b1p"]` in the `{python} K["b1"]` and `{python} K["b2p"]` in `{python} K["b2"]`, against `{python} K["blp"]` in `{python} K["bl"]` (@fig-borough).
 
 ![Share of entire-home listings run by professional hosts, by borough](data/clean/fig7_borough_pro_share.png){#fig-borough width="85%"}
 :::
@@ -1301,25 +1295,21 @@ Professional hosts are not spread evenly. They run `{python} K["ldn_pro"]` of en
 ### How much do they earn?
 
 ::: revenue
-*Revenue is distributed even more unequally than listings, but the largest accounts are not the largest earners.*
-
-Professional hosts earn a disproportionate share of Airbnb revenue (@fig-revenue-share). Among hosts with any bookings, the top 10% earned `{python} K["top10_rev"]` of revenue last year, compared with 48% in New York [@wachsmuth2018]. As in US cities, these gains accrue to those who already own more than one property [@bivens2019], and so widen the gap between London's housing "haves" and "have-nots" [@travers2016].
+Among hosts with bookings, the top 10% earned `{python} K["top10_rev"]` of revenue, against 48% in New York [@wachsmuth2018] (@fig-revenue-share). These gains go to multi-property owners [@bivens2019], widening London's housing divide [@travers2016].
 
 ![Share of hosts, listings and estimated revenue under each definition](data/clean/fig8_revenue_share.png){#fig-revenue-share width="85%"}
 
-Size, however, is a poor guide to earnings. The 20 largest accounts list `{python} K["top20_ent"]` of entire homes but earn only `{python} K["top20_rev"]` of revenue (@fig-top20). A threshold based on listing counts will therefore catch dormant accounts while missing smaller, high-earning operators.
+Yet size is a poor guide to earnings: the 20 largest accounts list `{python} K["top20_ent"]` of entire homes but earn `{python} K["top20_rev"]` of revenue (@fig-top20), so a listing-count threshold will catch dormant accounts and miss smaller, high-earning operators.
 
 ![The 20 largest accounts: listings and estimated revenue](data/clean/fig6_top20_hosts_revenue.png){#fig-top20 width="85%"}
 
-It is important to note that revenue is estimated: the quoted nightly price multiplied by estimated nights booked. `{python} K["no_price"]` of listings have no price; we fill these with the borough and room-type median, which changes the headline revenue shares by at most `{python} K["imp_diff"]` percentage points.
+Revenue is price multiplied by estimated nights; the `{python} K["no_price"]` of listings without a price take the borough and room-type median, shifting headline shares by at most `{python} K["imp_diff"]` percentage points.
 :::
 
 ### What a host ID cannot tell us
 
 ::: constraints
-*A `host_id` identifies an Airbnb account, not an owner or a property. Our counts are a first approximation, and the errors run in both directions.*
-
-Counting accounts will **overstate** professional landlords where large accounts are letting agents managing homes for many owners; the opposition's proposal does not say whether agent or owner would register. It will **understate** them where owners split homes across family or company accounts, which a threshold would encourage. `{python} K["out3"]` of narrow-definition hosts also appear to list homes outside London, which we exclude. Finally, the data cannot distinguish owned, sub-let and council homes. The adviser's council flat would only be found by linking listings to HM Land Registry and council tax records.
+A `host_id` identifies an account, not an owner, so errors run both ways. Counts **overstate** professional landlords where accounts are letting agents for many owners (the proposal does not say who would register), and **understate** them where owners split homes across family or company accounts, which a threshold would encourage. Nor can the data distinguish owned, sub-let and council homes: the adviser's council flat would only be found by linking listings to HM Land Registry and council tax records.
 :::
 
 ## 3. How many properties could the proposal affect?
