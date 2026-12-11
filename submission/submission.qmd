@@ -1250,7 +1250,39 @@ For the map we use the three-home threshold. We count covered listings in the bo
 ```{python}
 #| label: fig-q3-map
 #| echo: false
-#| fig-cap: "Locations of potentially covered entire-home Airbnb listings, September 2026. Each point is a listing linked to an account advertising at least three entire homes in London."
+#| fig-cap: "Potentially covered entire-home Airbnb listings, September 2026. Each point represents one listing under the three-home threshold. Borough shading shows potentially covered listings per 1,000 dwellings."
+
+import geopandas as gpd
+import matplotlib.pyplot as plt
+
+# Apply Q2's three-home threshold to distinct entire-home listings.
+q3_entire = ent.drop_duplicates("id").copy()
+q3_entire["host_homes"] = q3_entire["host_id"].map(hosts["n_entire"])
+q3_affected = q3_entire.loc[q3_entire["host_homes"].ge(3)].copy()
+
+# Use Q1's dwelling stock to calculate the borough-level rate.
+q3_counts = (
+    q3_affected.groupby("neighbourhood_cleansed")["id"]
+    .nunique()
+    .rename("covered_listings")
+)
+
+q3_boroughs = stock[["borough", "dwellings"]].merge(
+    q3_counts,
+    left_on="borough",
+    right_index=True,
+    how="left",
+    validate="one_to_one",
+)
+q3_boroughs["covered_listings"] = (
+    q3_boroughs["covered_listings"].fillna(0).astype(int)
+)
+assert q3_boroughs["covered_listings"].sum() == len(q3_affected)
+assert q3_boroughs["dwellings"].gt(0).all()
+
+q3_boroughs["covered_per_1000"] = (
+    1000 * q3_boroughs["covered_listings"] / q3_boroughs["dwellings"]
+)
 
 q3_background = boroughs.merge(
     q3_boroughs[["borough", "covered_per_1000"]],
@@ -1260,9 +1292,29 @@ q3_background = boroughs.merge(
     validate="one_to_one",
 ).to_crs(epsg=27700)
 
+# Coordinates are needed only for the point layer.
+q3_plot_data = q3_affected.dropna(subset=["longitude", "latitude"])
+q3_points = gpd.GeoDataFrame(
+    q3_plot_data,
+    geometry=gpd.points_from_xy(
+        q3_plot_data["longitude"], q3_plot_data["latitude"]
+    ),
+    crs="EPSG:4326",
+).to_crs(epsg=27700)
+
 fig, ax = plt.subplots(figsize=(8, 7))
 
-# Borough shading shows the rate relative to local dwelling stock.
+ax.scatter(
+    q3_points.geometry.x,
+    q3_points.geometry.y,
+    s=2,
+    color="#4a225e",
+    linewidths=0,
+    alpha=0.35,
+    rasterized=True,
+    zorder=1,
+)
+
 q3_background.plot(
     ax=ax,
     column="covered_per_1000",
@@ -1279,22 +1331,8 @@ q3_background.plot(
     zorder=2,
 )
 
-
-ax.scatter(
-    q3_points.geometry.x,
-    q3_points.geometry.y,
-    s=2,
-    color="#4a225e",
-    linewidths=0,
-    alpha=0.35,
-    rasterized=True,
-    zorder=1,
-)
-
-
 ax.set_axis_off()
 plt.show()
-
 ```
 
 Westminster has the largest potential registration volume (6,154 listings). The City of London has the highest count relative to its housing stock (51.9 per 1,000 dwellings), with 403 listings in total. These figures come from the borough summary. The map shows the locations of individual listings.
@@ -1310,8 +1348,6 @@ Checker as a borough-level benchmark [@counciltaxchecker_london]. Listings with 
 #| label: fig-q3-tax-geography
 #| echo: false
 #| fig-cap: "Band D Council Tax and median estimated short-let revenue (left), and the median illustrative premium as a share of gross revenue (right). Three-home threshold and positive estimated revenue only."
-from pathlib import Path
-import numpy as np
 
 
 q3_tax_path = Path("../data/counciltax.csv")
@@ -1355,6 +1391,7 @@ q3_tax_map.plot(column="median_premium_pct", cmap="OrRd", legend=True,
                 edgecolor="white", linewidth=0.5, ax=axes[1])
 axes[1].set_axis_off()
 plt.show()
+
 ```
 Westminster had the highest median estimated gross revenue (£25,024), while Wandsworth had the lowest Band D bill (£1,028). Under the illustrative premium, the median charge was 4.2% of estimated gross revenue in Westminster and 54.0% in Havering. The Havering estimate is based on 49 listings with positive estimated revenue.
 
