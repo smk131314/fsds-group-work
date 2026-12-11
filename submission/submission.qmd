@@ -1306,11 +1306,15 @@ Yet size is a poor guide to earnings: the 20 largest accounts list `{python} K["
 Revenue is price multiplied by estimated nights; the `{python} K["no_price"]` of listings without a price take the borough and room-type median, shifting headline shares by at most `{python} K["imp_diff"]` percentage points.
 :::
 
-### What a host ID cannot tell us
+```{python}
+#| echo: false
+#| include: false
 
-::: constraints
-A `host_id` identifies an account, not an owner, so errors run both ways. Counts **overstate** professional landlords where accounts are letting agents for many owners (the proposal does not say who would register), and **understate** them where owners split homes across family or company accounts, which a threshold would encourage. Nor can the data distinguish owned, sub-let and council homes: the adviser's council flat would only be found by linking listings to HM Land Registry and council tax records.
-:::
+# What a host ID cannot tell us (constraints)
+
+# A `host_id` identifies an account, not an owner, so errors run both ways. Counts **overstate** professional landlords where accounts are letting agents for many owners (the proposal does not say who would register), and **understate** them where owners split homes across family or company accounts, which a threshold would encourage. Nor can the data distinguish owned, sub-let and council homes: the adviser's council flat would only be found by linking listings to HM Land Registry and council tax records.
+
+```
 
 ## 3. How many properties could the proposal affect?
 
@@ -1704,7 +1708,22 @@ The proposal combines two measures with different effects. Registration creates 
 
 : Likely pros and cons of the opposition's proposal
 
-On balance, registration is worth adopting: it fills the evidence gap that prevents us from saying how large the problem is. The Council Tax element is poorly targeted. It misses the business-rated lets and falls on hosts below that threshold, for whom a 100% premium (`{python} Q["band_low"]`–`{python} Q["band_high"]` at Band D) equals `{python} Q["prem_low"]`–`{python} Q["prem_high"]` of median estimated revenue (`{python} Q["med_rev"]`), a `{python} Q["cost_word"]` cost. The Mayor can therefore support registration while showing that the tax element is largely redundant and outside his powers.
+```{python}
+#| include: false
+#| echo: false
+
+print(
+    "On balance, registration is worth adopting: it fills the evidence gap "
+    "that prevents us from saying how large the problem is. The Council Tax "
+    "element is poorly targeted. It misses the business-rated lets and falls "
+    f"on hosts below that threshold, for whom a 100% premium "
+    f"({Q['band_low']}-{Q['band_high']} at Band D) equals "
+    f"{Q['prem_low']}-{Q['prem_high']} of median estimated revenue "
+    f"({Q['med_rev']}), a {Q['cost_word']} cost. The Mayor can therefore "
+    "support registration while showing that the tax element is largely "
+    "redundant and outside his powers."
+)
+```
 
 ## 5. Can the story be reframed around social mobility or housing opportunity?
 
