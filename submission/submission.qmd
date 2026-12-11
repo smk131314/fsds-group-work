@@ -68,9 +68,7 @@ Student numbers: Seungmin Kim(24215757) Boya Hou(26130913) Nicole Okwoche (23020
 
 ## Policy context
 
-In London, an entire home can be let short term without planning permission for up to 90 nights per calendar year (1 January to 31 December), provided that at least one person offering the accommodation is liable for Council Tax on the property [@glaShortTermLets].
-
-We use the 90-night threshold as a benchmark for how intensively entire homes are let. To estimate the proposal’s reach, we compare how many host accounts and listings it could cover when professional hosting is defined as advertising at least two or at least three entire homes in London.
+In London, an entire home may be let short term for up to 90 nights per calendar year without planning permission, provided at least one host is liable for Council Tax on it [@glaShortTermLets]. We use this limit to gauge letting intensity, and test two definitions of a professional host: at least two, or at least three, entire homes in London.
 
 ```{python}
 #| echo: False # to hide code block
@@ -708,9 +706,9 @@ footer(fig, f"Dwellings: GOV.UK Live Table 100, {STOCK_YEAR}. Active = reviewed 
 save(fig, "q1_per_1000_map.png")
 ```
 
-The answer is uncertain from the data. Between `{python} f"{q1_share_low:.0%}"` and `{python} f"{q1_share_high:.0%}"` of active entire homes are likely let for more than 90 nights, and the highest rates, in `{python} q1_names_text`, reach `{python} f"{q1_top_multiple:.1f}"` times the London-wide rate. However, as @cox2016 argued, the data are not always fully transparent, and boroughs may not have a full picture of what is being let and for how long. This means night counts are uncertain, and assumptions have to be used in measurement. 
+The data cannot settle this. Between `{python} f"{q1_share_low:.0%}"` and `{python} f"{q1_share_high:.0%}"` of active entire homes are likely let for more than 90 nights, and the most affected boroughs (`{python} q1_names_text`) reach `{python} f"{q1_top_multiple:.1f}"` times the London-wide rate. But platform data are not fully transparent [@cox2016], so night counts must be estimated under assumptions.
 
-The question of whether Airbnb is out of control is political, so we did not treat it as neutral. To test what 'out of control' **could** mean, we used four measures:
+Because 'out of control' is a political claim, we tested what it **could** mean with four measures:
 
 - **Scale:** active entire-home listings per 1,000 dwellings by borough
 - **Concentration:** whether listings cluster in particular boroughs
@@ -719,9 +717,7 @@ The question of whether Airbnb is out of control is political, so we did not tre
 
 ### Intensity: how many homes exceed 90 nights?
 
-The law limits entire-home short lets to 90 nights a year without planning permission. Inside Airbnb's `estimated_occupancy_l365d` is its own estimate of nights booked in the last 365 days, the output of a review-based model that assumes about a 50% review rate and a 3-night stay, with minimum-night rules built in. On that estimate, `{python} f"{q1_over_ia:,}"` active entire homes exceed 90 nights.
-
-A guest cannot stay fewer nights than the host's minimum, so a home with a 7-night minimum should not be modelled with 3-night stays. We therefore use the listing's minimum stay as a floor. Inside Airbnb's data assumptions use 3 nights per booking where no public statements about average stays were made. We repeat the estimate at review rates of `{python} q1_rates_text`
+Inside Airbnb's `estimated_occupancy_l365d` models nights booked from reviews, assuming a 50% review rate and 3-night stays; on this measure, `{python} f"{q1_over_ia:,}"` active entire homes exceed 90 nights. Since a guest cannot stay fewer nights than the host's minimum, we use each listing's minimum stay as a floor and repeat the estimate at review rates of `{python} q1_rates_text`.
 
 | Stage | Count |
 |------------------------------------|------------------------------------|
@@ -730,19 +726,19 @@ A guest cannot stay fewer nights than the host's minimum, so a home with a 7-nig
 | Active entire homes | `{python} f"{q1_n_active:,}"` |
 | Likely over 90 nights (range) | `{python} f"{q1_over_low:,}"` to `{python} f"{q1_over_high:,}"` |
 
-Of `{python} f"{q1_n_all:,}"` listings, only `{python} f"{q1_n_active:,}"` are active entire homes (`{python} f"{q1_pct_active:.0%}"`). Of these, we estimate that `{python} f"{q1_share_low:.0%}"`–`{python} f"{q1_share_high:.0%}"` (`{python} f"{q1_over_low:,}"` to `{python} f"{q1_over_high:,}"`) are likely let for more than 90 nights a year. The wide range reflects our inability to verify the true number of nights booked: reviews are the only trace of bookings in the data, so the number of nights has to be estimated.
+Only `{python} f"{q1_pct_active:.0%}"` of listings are active entire homes, and `{python} f"{q1_share_low:.0%}"`–`{python} f"{q1_share_high:.0%}"` of these are likely let beyond 90 nights. The range is wide because reviews are the only trace of bookings in the data.
 
-For the Mayor, this means short-term letting is **not** 'out of control' across the market as a whole, but it is a real and concentrated problem as even the lower estimate means thousands of homes are probably being used as full-time lets. However, the range is too wide to show how big the problem is, conveying how much the estimate depends on the assumptions used. The priority as of now should likely be better data, such as mandatory registration or platform data-sharing, before deciding whether stronger enforcement is needed.
+For the Mayor, short-term letting is **not** 'out of control' across the market, but it is a real and concentrated problem: even the lower estimate implies thousands of homes used as full-time lets. Because the estimate depends so heavily on assumptions, the first priority is better data, such as mandatory registration or platform data-sharing, before stronger enforcement.
 
 ### Benchmarks
 
-The listing fields do not cover homes in the boroughs other than Airbnb listings. We need to check housing stock to compare and test for scale and concentration *relative* to local housing.
+To test scale and concentration, we compare listings with each borough's dwelling stock.
 
 ![Active entire-home listings per 1,000 dwellings, by borough](data/clean/q1_per_1000_map.png){#fig-q1-rate width="85%"}
 
 The City of London has a very low listing count relative to other boroughs with high rates so that we will treat it separately [@pragnell2020]. However, as the next boroughs have a similar or close per-1000 rate to that of the City of London, we deduce that the colour scale isn't being stretched and so the map will remain as is.
 
-The highest rates are in `{python} q1_names_text`, led by `{python} f"{q1_top_rate:.0f}"` active entire homes per 1,000 dwellings, compared with `{python} f"{q1_london_rate:.0f}"` across London as a whole and `{python} f"{q1_low_rate:.0f}"` in `{python} q1_low_name`, the lowest borough (@fig-q1-rate). Though the City of London has the highest rate (`{python} f"{q1_city_rate:.0f}"` per 1,000), this is based on only `{python} f"{q1_city_listings:,.0f}"` listings in a small residential base, so it was not treated as comparable.
+The highest rates are in `{python} q1_names_text`, led by `{python} f"{q1_top_rate:.0f}"` active entire homes per 1,000 dwellings, against `{python} f"{q1_london_rate:.0f}"` London-wide and `{python} f"{q1_low_rate:.0f}"` in `{python} q1_low_name` (@fig-q1-rate). The City of London's rate (`{python} f"{q1_city_rate:.0f}"`) rests on only `{python} f"{q1_city_listings:,.0f}"` listings in a small residential base, so we treat it separately [@pragnell2020]; as the next-highest boroughs have similar rates, it does not stretch the map's colour scale.
 
 ```{python}
 #| include: false
@@ -1357,6 +1353,7 @@ Q3 = dict(
 
 ```
 
+
 Under the "Two-home threshold" threshold, `{python} Q3["list2"]` "entire-home listings" could fall within the scope of regulation.
 
 The "Three-home threshold." threshold could encompass `{python} Q3["list3"]` "entire-home listings," linked to `{python} Q3["hosts3"]` host accounts, representing `{python} Q3["share3"]` of all "entire-home listings" in London. If all listing types are included, the figure becomes `{python} Q3["all3"]`.
@@ -1461,7 +1458,7 @@ ax.set_axis_off()
 plt.show()
 ```
 
-`{python} Q3["vol_name"]` has the largest potential registration volume (`{python} Q3["vol_n"]` listings). `{python} Q3["rate_name"]` has the highest count relative to its housing stock (`{python} Q3["rate"]` per 1,000 dwellings), with `{python} Q3["rate_n"]` listings in total. These figures come from the borough summary. The map shows the locations of individual listings.
+`{python} Q3["vol_name"]` has the largest potential volume (`{python} Q3["vol_n"]` listings); `{python} Q3["rate_name"]` has the highest rate (`{python} Q3["rate"]` per 1,000 dwellings, from `{python} Q3["rate_n"]` listings).
 
 ### How does the potential Council Tax burden vary by borough?
 
@@ -1472,7 +1469,7 @@ Equivalent to one additional annual Band D bill. We divide this extra bill by ea
 ```{python}
 #| label: fig-q3-tax-geography
 #| echo: false
-#| fig-cap: "Left: annual Band D bills and median estimated annual gross revenue by borough. Right: borough median of the additional Band D bill as a percentage of each listing's estimated annual gross revenue. The analysis includes entire-home listings with positive estimated revenue linked to accounts advertising at least three entire homes in London."
+#| fig-cap: "LLeft: annual Band D bills and median estimated annual gross revenue by borough. Right: borough median of the additional Band D bill as a percentage of each listing's estimated annual gross revenue. The analysis includes entire-home listings with positive estimated revenue linked to accounts advertising at least three entire homes in London."
 
 
 # Supplied by hand (no download link): must be committed with the project
@@ -1580,7 +1577,7 @@ plt.show()
 
 ```
 
-`{python} Q3["rev_top_name"]` had the highest median estimated gross revenue (`{python} Q3["rev_top"]`), while `{python} Q3["band_low_name"]` had the lowest Band D bill (`{python} Q3["band_low"]`). Under the illustrative premium, the median charge was `{python} Q3["prem_low"]` of estimated gross revenue in `{python} Q3["prem_low_name"]` and `{python} Q3["prem_high"]` in `{python} Q3["prem_high_name"]`.
+The median burden ranges from `{python} Q3["prem_low"]` in `{python} Q3["prem_low_name"]` to `{python} Q3["prem_high"]` in `{python} Q3["prem_high_name"]`; `{python} Q3["rev_top_name"]` has the highest median revenue (`{python} Q3["rev_top"]`).
 
 ```{python}
 #| label: q3-tax-findings
@@ -1610,15 +1607,13 @@ Q3.update(
 
 ```
 
-Under the illustrative Band D premium, neighbouring boroughs tended to have similar estimated burdens (Global Moran’s I = `{python} Q3["moran"]`, one-sided permutation p = `{python} Q3["moran_p"]`). The geographic pattern suggests that the same premium rule could produce different financial pressures across London.
-
-Across the `{python} Q3["n_areas"]` areas, higher median estimated revenue was associated with `{python} Q3["rho_dir"]` Band D bills (Spearman’s ρ = `{python} Q3["rho"]`). Boroughs with similar estimated burdens tended to be neighbours (Global Moran’s I = `{python} Q3["moran"]`, one-sided permutation p = `{python} Q3["moran_p"]`, `{python} Q3["n_perm"]` permutations).
+Across the `{python} Q3["n_areas"]` areas, higher-revenue boroughs tend to have `{python} Q3["rho_dir"]` Band D bills (Spearman's ρ = `{python} Q3["rho"]`), and similar burdens cluster geographically (Global Moran's I = `{python} Q3["moran"]`, one-sided permutation p = `{python} Q3["moran_p"]`, `{python} Q3["n_perm"]` permutations). 
 
 The map shows where an illustrative premium would be large relative to gross revenue. It cannot establish which neighbourhoods contain statistically significant clusters, how many hosts would exit, or how much housing would return to long-term rental.
 
 ### What remains uncertain?
 
-The estimates count platform listing IDs. Several listings may refer to one dwelling, and a host account can manage listings for several owners. The snapshot also lacks primary-residence status, planning permissions and actual tax liability. For the Mayor, the counts indicate the possible scale of registration under two definitions. Estimating a change in housing supply would also require evidence on how hosts respond.
+The estimates count listing IDs: several may refer to one dwelling, and one account may manage homes for several owners. The data also lack primary-residence status, planning permissions and actual tax liability. The counts therefore show the possible scale of registration, not the change in housing supply, which depends on how hosts respond.
 
 ```{python}
 #| label: q45-numbers
@@ -1694,13 +1689,13 @@ pd.Series(Q).to_csv(out_dir / "q45_numbers.csv")
 
 ## 4. What are the likely benefits and drawbacks?
 
-The proposal combines two measures with different effects. Registration creates information; a higher Council Tax rate changes incentives. Their pros and cons differ for each group.
+Registration creates information; a higher Council Tax rate changes incentives. Their effects differ for each group.
 
 |   | Pros | Cons |
 |------------------------|------------------------|------------------------|
-| **Mayor** | Supporting registration addresses the evidence gap in Q1 and gives the Mayor a practical response to concerns about intensive short-term letting. | A tax pledge would need to explain what the Mayor can deliver and what requires borough action. The proposal also needs a clear definition of who would be covered. |
-| **Residents** | Enforcement aimed at the `{python} Q["hard_hosts"]` hosts letting `{python} Q["hard_homes"]` homes beyond the 90-night limit could return homes to long-term renting. Linking registration to council records could detect sub-let social housing. | A threshold based on host accounts could add paperwork for occasional hosts while missing intensive single-property operators (Q2). Homes that return to long-term use may still be unaffordable to households most in need. |
-| **City** | Verified property and booking records could help councils prioritise inspections. A premium could raise additional revenue where it applies. | Councils would need staff and resources to verify records and enforce the rules. The same charge could account for very different shares of estimated gross revenue across boroughs (Q3), so operators’ responses may vary. |
+| **Mayor** | Registration closes the evidence gap (Q1) and offers a practical response to intensive short-term letting. | A tax pledge must separate what the Mayor can deliver from what needs borough action, and needs a clear definition of who is covered. |
+| **Residents** | Enforcement against the `{python} Q["hard_hosts"]` hosts letting `{python} Q["hard_homes"]` homes beyond 90 nights could return homes to long-term renting; linking registration to council records could detect sub-let social housing. | An account-based threshold adds paperwork for occasional hosts while missing intensive single-property operators (Q2). Returned homes may still be unaffordable to those most in need. |
+| **City** | Verified records help councils target inspections; a premium raises revenue where it applies. | Verification and enforcement need staff and resources. The same charge ranges from `{python} Q3["prem_low"]` to `{python} Q3["prem_high"]` of gross revenue across boroughs (Q3), so responses will vary. |
 
 : Likely pros and cons of the opposition's proposal
 
@@ -1723,30 +1718,28 @@ print(
 
 ## 5. Can the story be reframed around social mobility or housing opportunity?
 
-Yes. The Mayor should frame the proposal around expanding housing options for Londoners while protecting occasional home letting.
+Yes. The Mayor can frame the proposal around expanding housing options for Londoners while protecting occasional home letting.
 
-Section 2 identifies `{python} Q["hard_hosts"]` accounts advertising `{python} Q["hard_homes"]` entire-home listings estimated to have been booked for more than 90 nights. Councils could use the national register, alongside Council Tax and social housing tenancy records, to prioritise checks for potential breaches.
-
-If `{python} Q["conv_low"]`–`{python} Q["conv_high"]` of those listings each represented a separate home and returned to long-term letting, around `{python} Q["ret_low"]`–`{python} Q["ret_high"]` homes could become available. For scale, that is equivalent to `{python} Q["ta_low"]`–`{python} Q["ta_high"]` of the `{python} Q["ta"]` London households in temporary accommodation in `{python} Q["ta_date"]` [@gla2026ta]. These homes would not necessarily be affordable or available to those households, and the scenario cannot predict how rents would change.
+Councils could use the national short-let register (from `{python} Q["register"]`), alongside Council Tax and social-housing tenancy records, to target the `{python} Q["hard_hosts"]` accounts letting `{python} Q["hard_homes"]` entire homes beyond 90 nights (Section 2). If `{python} Q["conv_low"]`–`{python} Q["conv_high"]` of these are separate homes that return to long-term letting, around `{python} Q["ret_low"]`–`{python} Q["ret_high"]` homes could become available: equivalent to `{python} Q["ta_low"]`–`{python} Q["ta_high"]` of the `{python} Q["ta"]` London households in temporary accommodation in `{python} Q["ta_date"]` [@gla2026ta]. These homes would not necessarily be affordable or available to those households, and the effect on rents cannot be predicted.
 
 **Suggested message:** “Homes for Londoners, not hidden hotels: we will protect families who let their home while away, enforce the law on those who don't live in what they let, and put council homes back in the hands of the people waiting for them.”
 
 ## Use of AI
 
-We used generative AI for :
+We used generative AI to:
 
 •⁠ ⁠Draft and refine the Python code
 
 •⁠ ⁠Find relevant policies and supplementary datasets
 
-•⁠ ⁠Polish explanations of the methodology and finding
+•⁠ ⁠Polish explanations of the methodology and findings
 
-•⁠ ⁠Fix Quarto rendering issues.
+•⁠ ⁠Fix Quarto rendering issues
 
-•⁠ ⁠Resolve git merge problem
+•⁠ ⁠Resolve git merge problems
 
-Strengths: AI sped up coding, helped us find documentation, made visualisations, explain methodology and findings more clearly in English.
+Strengths: AI sped up coding and visualisation, helped us find documentation, and helped explain the methodology and findings more clearly in English.
 
-Limitations: AI-generated code can be hard to understand. When we asked for more formal rewording, it sometimes changed or oversimplified what we meant. Its explanations had to be checked against our raw data and the team's agreed definitions. The core judgement and analysis remained our own work as the researcher.
+Limitations: AI-generated code can be hard to understand. When we asked for more formal rewording, it sometimes changed or oversimplified what we meant. Its explanations had to be checked against our raw data and the team's agreed definitions. The core judgement and analysis remained our own.
 
 ## References
