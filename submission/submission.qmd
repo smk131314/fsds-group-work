@@ -1447,7 +1447,7 @@ Westminster had the highest median estimated gross revenue (£25,024), while Wan
 
 ```{python}
 #| label: q3-tax-findings
-#| include: false
+#| echo: false
 q3_tax_rho = qx.rank().corr(qy.rank())
 
 # Queen contiguity: two boroughs are neighbours if their polygons touch.
