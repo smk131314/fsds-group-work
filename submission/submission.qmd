@@ -66,10 +66,6 @@ Student numbers: Seungmin Kim(24215757) Boya Hou(26130913) Nicole Okwoche (23020
 
 # Briefing
 
-## Executive summary
-
-The opposition proposes requiring professional landlords to register their properties and pay higher Council Tax. The proposal leaves open how a professional landlord would be identified and which properties would fall within scope. This briefing examines the scale of short-term letting in London and how assumptions about eligibility change the proposal's estimated reach.
-
 ## Policy context
 
 In London, an entire home can be let short term without planning permission for up to 90 nights per calendar year (1 January to 31 December), provided that at least one person offering the accommodation is liable for Council Tax on the property [@glaShortTermLets].
