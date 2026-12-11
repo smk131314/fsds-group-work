@@ -1607,7 +1607,7 @@ Q3.update(
 
 ```
 
-Across the `{python} Q3["n_areas"]` areas, higher-revenue boroughs tend to have `{python} Q3["rho_dir"]` Band D bills (Spearman's ρ = `{python} Q3["rho"]`), and similar burdens cluster geographically (Global Moran's I = `{python} Q3["moran"]`, one-sided permutation p = `{python} Q3["moran_p"]`, `{python} Q3["n_perm"]` permutations). 
+Across the `{python} Q3["n_areas"]` areas, higher-revenue boroughs tend to have `{python} Q3["rho_dir"]` Band D bills (Spearman's $\rho$ = `{python} Q3["rho"]`), and similar burdens cluster geographically (Global Moran's $I$ = `{python} Q3["moran"]`, one-sided permutation $p$ = `{python} Q3["moran_p"]`, `{python} Q3["n_perm"]` permutations).
 
 The map shows where an illustrative premium would be large relative to gross revenue. It cannot establish which neighbourhoods contain statistically significant clusters, how many hosts would exit, or how much housing would return to long-term rental.
 
