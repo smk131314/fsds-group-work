@@ -1385,20 +1385,52 @@ q3_tax_map = boroughs.merge(
 ).to_crs(27700)
 assert len(q3_tax_map) == len(q3_tax_summary) == len(q3_tax) == 33
 
-fig, axes = plt.subplots(1, 2, figsize=(10, 4.4), layout="constrained")
+fig, axes = plt.subplots(
+    1, 2, figsize=(12, 4.8),
+    width_ratios=[1.6, 1],
+    layout="constrained",
+)
+
 qx = q3_tax_summary["band_d"]
 qy = q3_tax_summary["median_revenue"]
-axes[0].scatter(qx, qy, color="#355878", alpha=0.8)
-for leader in (qy.idxmax(), qx.idxmin()):
-    row = q3_tax_summary.loc[leader]
-    axes[0].annotate(row["borough"], (row["band_d"], row["median_revenue"]),
-                     xytext=(4, 4), textcoords="offset points", fontsize=8)
-axes[0].set(xlabel="Annual Band D bill (£)", ylabel="Median estimated gross revenue (£)")
-q3_tax_map.plot(column="median_premium_pct", cmap="OrRd", legend=True,
-                legend_kwds={"label": "Additional bill / gross revenue (%)"},
-                edgecolor="white", linewidth=0.5, ax=axes[1])
+leader_ids = {qy.idxmax(), qx.idxmin()}
+is_leader = q3_tax_summary.index.isin(leader_ids)
+
+ax = axes[0]
+ax.scatter(qx[~is_leader], qy[~is_leader], color="#355878", s=13, alpha=0.7)
+ax.scatter(qx[is_leader], qy[is_leader], color="#b34e17", s=28, zorder=4)
+
+for idx, row in q3_tax_summary.iterrows():
+    highlight = idx in leader_ids
+    ax.annotate(
+        row["borough"],
+        (row["band_d"], row["median_revenue"]),
+        xytext=(3, 2),
+        textcoords="offset points",
+        fontsize=7 if highlight else 5,
+        fontweight="bold" if highlight else "normal",
+        color="#b34e17" if highlight else "#355878",
+        zorder=5 if highlight else 3,
+    )
+
+ax.set(
+    xlabel="Annual Band D bill (£)",
+    ylabel="Median estimated gross revenue (£)",
+)
+ax.margins(x=0.12, y=0.10)
+
+q3_tax_map.plot(
+    ax=axes[1],
+    column="median_premium_pct",
+    cmap="OrRd",
+    legend=True,
+    legend_kwds={"label": "Additional bill / gross revenue (%)"},
+    edgecolor="white",
+    linewidth=0.5,
+)
 axes[1].set_axis_off()
 plt.show()
+
 
 ```
 Westminster had the highest median estimated gross revenue (£25,024), while Wandsworth had the lowest Band D bill (£1,028). Under the illustrative premium, the median charge was 4.2% of estimated gross revenue in Westminster and 54.0% in Havering. The Havering estimate is based on 49 listings with positive estimated revenue.
@@ -1421,6 +1453,7 @@ for _ in range(999):
     shuffled = rng.permutation(centered)
     simulated.append(factor * (shuffled @ weights @ shuffled))
 q3_moran_p = (1 + np.count_nonzero(np.asarray(simulated) >= q3_moran)) / 1000
+
 ```
 
 Across the 33 areas, higher median estimated revenue was associated with lower Band D bills (Spearman’s ρ = −0.44). Boroughs with similar estimated burdens tended to be neighbours (Global Moran’s I = 0.35, one-sided permutation p = 0.003, 999 permutations).
@@ -1431,24 +1464,6 @@ The map shows where an illustrative premium would be large relative to gross rev
 
 The estimates count platform listing IDs. Several listings may refer to one dwelling, and a host account can manage listings for several owners. The snapshot also lacks primary-residence status, planning permissions and actual tax liability. For the Mayor, the counts indicate the possible scale of registration under two definitions. Estimating a change in housing supply would also require evidence on how hosts respond.
 
-
-## 4. What are the likely benefits and drawbacks?
-
-
-The situation is different for different local city bouroughs and landlord groups , under this condition, a feasible regulation should reflect borough-level housing pressures, rather than listing density alone, avoiding disproportionate impacts on occasional hosts .
-
-At the same time, higher Council Tax may discourage commercial activity,
-When considering regulatory or licensing frameworks, a "one-size-fits-all" approach should be avoided. Instead, policies should be tailored to the specific circumstances of each locality—particularly in areas with a high concentration of hosts who qualify as "professional landlords."
-
-Furthermore, any measures aimed at lowering housing costs to achieve "affordable housing" goals—such as increasing the supply of social or subsidized housing or regulating rent levels—should be subject to careful evaluation. Such analysis does not require additional data mining, nor should it be confined solely to data from the short-term rental market.
-
-
-
-## 5. Can the story be reframed around social mobility or housing opportunity?
-
-- Housing opportunity should be framed around access to affordable, secure housing rather than simply reducing short-term rental activity.
-- Short-term rental regulation should complement wider housing policies, including social housing provision and rent regulation.
-- Policy evaluation should extend beyond Airbnb data to existing evidence on housing affordability, residential supply and socioeconomic inequality.
 
 
 
