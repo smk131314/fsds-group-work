@@ -77,21 +77,9 @@ The opposition proposes requiring professional landlords to register their prope
 
 ## Policy context
 
-Central London Forward (2025, p. 15) recommends distinguishing
-**professional short-term letting** from **occasional letting**. It describes
-professional short-term letting as the commercial letting of an entire
-property that is not used as a primary residence. Occasional letting can
-include renting out a main home while the resident is away or letting
-part of it while the host is present.
+In London, an entire home can be let short term without planning permission for up to 90 nights per calendar year (1 January to 31 December), provided that at least one person offering the accommodation is liable for Council Tax on the property [@glaShortTermLets].
 
-This distinction matters for the proposal. An entire-home listing could
-be a home let occasionally or a property used for commercial short-term
-letting. The Inside Airbnb data identify the listing type, but they do
-not show whether the property is a primary residence. We therefore use
-the number of entire-home listings per host account to test how different
-definitions of professional hosting would change the proposal’s reach.
-
-To assess the claim that Airbnb is ‘out of control’ in London, we first examine how entire-home listings are distributed across boroughs and compare their numbers with local housing stock. This shows where entire-home listings make up a larger share relative to the size of the local housing market. We then count how many host accounts meet each proposed threshold and estimate how many listings the proposal could cover under each definition.
+We use the 90-night threshold as a benchmark for how intensively entire homes are let. To estimate the proposal’s reach, we compare how many host accounts and listings it could cover when professional hosting is defined as advertising at least two or at least three entire homes in London.
 
 
 ```{python}
@@ -420,6 +408,7 @@ mh_min_name, mh_min_pct = mh_share.idxmin(), f"{mh_share.min():.1f}%"
 
 ```{python}
 #| echo: False
+#| include: false
 #| label: London airbnb numbers per bough
 #| description: "Count the number of entire-home listings per borough"
 
@@ -471,6 +460,7 @@ plt.show()
 
 ```{python}
 #| label: multi-listing-share-map
+#| include: false
 #| description: "Map the share of entire-home listings linked to multi-listing hosts"
 #| echo: false
 fig, ax = plt.subplots(figsize=(9, 8))
