@@ -748,12 +748,22 @@ The City of London has a very low listing count relative to other boroughs with 
 
 The highest rates are in `{python} q1_names_text`, led by `{python} f"{q1_top_rate:.0f}"` active entire homes per 1,000 dwellings, compared with `{python} f"{q1_london_rate:.0f}"` across London as a whole and `{python} f"{q1_low_rate:.0f}"` in `{python} q1_low_name`, the lowest borough (@fig-q1-rate). Though the City of London has the highest rate (`{python} f"{q1_city_rate:.0f}"` per 1,000), this is based on only `{python} f"{q1_city_listings:,.0f}"` listings in a small residential base, so it was not treated as comparable.
 
-| Assumption | Value used | Reason / source | If it's wrong |
-|------------------|------------------|------------------|------------------|
-| Review rate | `{python} q1_rates_text` (`{python} f"{Q1_CENTRAL_RATE:.0%}"` central) | Inside Airbnb data assumptions (50%); \[source for 30% and 72%\] | A lower real rate means more homes over 90 nights |
-| Length of stay | `{python} Q1_MIN_STAY` nights, or the listing's minimum if longer | Inside Airbnb data assumptions | Longer real stays mean more homes over 90 nights |
+```{python}
+#| include: false
+#| echo: false
 
-: Assumptions used in Section 1
+q1_assumptions_table = (
+    "| Assumption | Value used | Reason / source | If it's wrong |\n"
+    "|------------------|------------------|------------------|------------------|\n"
+    f"| Review rate | {q1_rates_text} ({Q1_CENTRAL_RATE:.0%} central) | "
+    "Inside Airbnb data assumptions (50%); [source for 30% and 72%] | "
+    "A lower real rate means more homes over 90 nights |\n"
+    f"| Length of stay | {Q1_MIN_STAY} nights, or the listing's minimum if longer | "
+    "Inside Airbnb data assumptions | "
+    "Longer real stays mean more homes over 90 nights |\n"
+)
+print(q1_assumptions_table)
+```
 
 ## 2. How many professional landlords are there?
 
