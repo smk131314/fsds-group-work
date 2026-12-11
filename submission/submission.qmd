@@ -1579,7 +1579,11 @@ Yes, but only if the message is about returning homes rather than punishing host
 **Suggested message:** *"Homes for Londoners, not hidden hotels: we will protect families who let their home while away, enforce the law on those who don't live in what they let, and put council homes back in the hands of the people waiting for them."*
 
 
+## Use of AI
+We used ChatGPT to draft and refine the Python code for estimating the proposal's coverage, find relevant policies and supplementary datasets, polish my explanations of the methodology and findings, and fix Quarto rendering issues. We used Claude Code to troubleshoot code and resolve git merge and push problems. We also used AI for feedback on clarity and to find sources, which We read and checked ourselves.
+
+Strengths: AI sped up coding, helped us find documentation, made visualisations, and helped us explain our methodology and findings more clearly in English.
+
+Limitations: AI-generated code can be hard to understand. When we asked for more formal rewording, it sometimes changed or oversimplified what we meant. Its explanations had to be checked against our raw data and the team's agreed definitions. The core judgement and analysis remained our own work as the researcher.
+
 ## References
-
-
-<!-- Draft AI disclosure for the group to review: ChatGPT assisted in drafting structure of some text, preparing and running the Python scenario analysis, and organising this QMD. -->
