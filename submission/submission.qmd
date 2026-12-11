@@ -712,7 +712,7 @@ footer(fig, f"Dwellings: GOV.UK Live Table 100, {STOCK_YEAR}. Active = reviewed 
 save(fig, "q1_per_1000_map.png")
 ```
 
-The answer is uncertain from the data. Between `{python} f"{q1_share_low:.0%}"` and `{python} f"{q1_share_high:.0%}"` of active entire homes are likely let for more than 90 nights, and the highest rates, in `{python} q1_names_text`, reach `{python} f"{q1_top_multiple:.1f}"` times the London-wide rate. However, as @cox2016 argued, the data are not always fully transparent, and boroughs may not have a full picture of what is being let and for how long. This means night counts are uncertain, and assumptions have to be used in measurement. Commercial concentration is heaviest in inner London, where homes are most likely to break the 90-night rule: in Greater London, letting a residential property as short-term accommodation for more than 90 nights per calendar year (1 January to 31 December) without planning permission is a breach of planning law [@cosh2020].
+The answer is uncertain from the data. Between `{python} f"{q1_share_low:.0%}"` and `{python} f"{q1_share_high:.0%}"` of active entire homes are likely let for more than 90 nights, and the highest rates, in `{python} q1_names_text`, reach `{python} f"{q1_top_multiple:.1f}"` times the London-wide rate. However, as @cox2016 argued, the data are not always fully transparent, and boroughs may not have a full picture of what is being let and for how long. This means night counts are uncertain, and assumptions have to be used in measurement. 
 
 The question of whether Airbnb is out of control is political, so we did not treat it as neutral. To test what 'out of control' **could** mean, we used four measures:
 
