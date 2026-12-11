@@ -1210,493 +1210,276 @@ Counting accounts will **overstate** professional landlords where large accounts
 
 ## 3. How many properties could the proposal affect?
 
-*Boya*
+### How many listings could fall within scope?
 
-### Which properties would be affected?
-
-The proposal introduces mandatory registration and higher Council Tax for professional landlords. These measures should be distinguished from existing planning controls and tax obligations. Following Central London Forward (2025, p. 15), we distinguish commercial letting of entire properties from occasional letting of a main home. As the data do not identify primary residences, we use the definitions of professional hosts established in Q2. We focus on entire-home listings, while counting all room types as an alternative interpretation of the proposal.
+We apply the host definitions from Q2 to the 17 September 2026 London snapshot. We first identify accounts advertising at least two, or at least three, distinct entire homes across London. We then count the distinct listings linked to those accounts. The main estimate covers entire homes because the proposal concerns the use of whole dwellings for short-term letting. The final column shows how the result changes if the proposal covers all room types advertised by qualifying accounts.
 
 ```{python}
-#| label: q3-prepare
+#| label: q3-reach-calculation
 #| echo: false
-#| output: false
-# ChatGPT assisted with code preparation.
-import pandas as pd
-import numpy as np
-import matplotlib.pyplot as plt
-from IPython.display import display, Markdown
+#| include: false
 
-q3 = bnb_clean.dropna(subset=['id']).drop_duplicates('id').copy()
-q3_entire = q3.loc[q3['room_type'].eq('Entire home/apt')].copy()
-q3_entire['host_properties'] = q3_entire.groupby('host_id')['id'].transform('size')
-q3_entire['broad'] = q3_entire['host_properties'].ge(2)
-q3_entire['narrow'] = q3_entire['host_properties'].ge(3)
-q3_entire['host_group'] = np.select(
-    [q3_entire['host_id'].isna(), q3_entire['narrow'], q3_entire['broad']],
-    ['Unknown host', '3+ homes', '2 homes'], default='1 home'
-)
-q3_rev = 'estimated_revenue_l365d'
-q3_occ = 'estimated_occupancy_l365d'
-for col in [q3_rev, q3_occ]:
-    q3_entire[col] = pd.to_numeric(q3_entire[col], errors='coerce')
-q3_entire.loc[q3_entire[q3_rev].lt(0), q3_rev] = np.nan
-q3_entire.loc[~q3_entire[q3_occ].between(0,365), q3_occ] = np.nan
-```
+# ChatGPT assisted in revising this analysis and its explanation.
+from IPython.display import display
+q3_entire = ent.drop_duplicates("id").copy()
 
-```{python}
-#| label: tbl-q3-reach
-#| echo: false
-#| tbl-cap: "Potential coverage under alternative definitions of professional hosts."
+q3_entire["host_homes"] = q3_entire["host_id"].map(hosts["n_entire"])
 q3_rows = []
-for threshold in [2, 3]:
-    covered = q3_entire.loc[q3_entire['host_properties'].ge(threshold)]
-    q3_hosts = covered['host_id'].dropna().unique()
+for threshold in (2, 3):
+    accounts = hosts.index[hosts["n_entire"].ge(threshold)]
+    covered = q3_entire.loc[q3_entire["host_id"].isin(accounts)]
     q3_rows.append({
-        'Minimum homes per host': threshold,
-        'Host accounts': len(q3_hosts),
-        'Entire-home listings': len(covered),
-        'Share of entire homes (%)': round(100 * len(covered) / len(q3_entire), 1),
-        'All room types': q3['host_id'].isin(q3_hosts).sum()
+        "Minimum entire homes per host": threshold,
+        "Host accounts": len(accounts),
+        "Entire-home listings": covered["id"].nunique(),
+        "Share of entire-home listings (%)": 100 * len(covered) / len(q3_entire),
+        "All room types": df.loc[df["host_id"].isin(accounts), "id"].nunique(),
     })
+
 q3_reach = pd.DataFrame(q3_rows)
-display(q3_reach)
+
+#display(q3_reach.round(1))
+
 ```
+Two-home threshold. The proposal could cover 32,180 entire-home listings linked to 5,161 host accounts. This represents 52.7% of London’s entire-home listings. If all room types are included, the estimate rises to 35,595 listings.
 
-```{python}
-#| label: q3-reach-text
-#| echo: false
-q3_two = q3_reach.iloc[0]
-q3_three = q3_reach.iloc[1]
-display(Markdown(
-    f"Under the two definitions, **{q3_three['Entire-home listings']:,.0f}–"
-    f"{q3_two['Entire-home listings']:,.0f} entire-home listings** could fall within the proposal's scope "
-    f"({q3_three['Share of entire homes (%)']:.1f}–{q3_two['Share of entire homes (%)']:.1f}% of the London total). "
-    f"These estimates use the 17 September 2026 snapshot. "
-    f"{q3_entire['host_id'].isna().sum():,} entire-home listings lack a host ID and cannot be classified."
-))
-```
+Three-home threshold. The proposal could cover 27,388 entire-home listings linked to 2,765 host accounts, or 44.8% of London’s entire-home listings. Including all room types raises the estimate to 29,880 listings.
 
-```{python}
-#| label: fig-q3-property-types
-#| echo: false
-#| fig-cap: "Property types advertised by hosts with three or more entire homes, compared with other identified hosts."
-q3_known = q3_entire.loc[q3_entire['host_id'].notna()].copy()
-q3_known['type_group'] = q3_known['property_type'].fillna('Unknown')
-q3_top_types = q3_known['type_group'].value_counts().head(8).index
-q3_known['type_group'] = q3_known['type_group'].where(q3_known['type_group'].isin(q3_top_types), 'Other')
-q3_types = pd.crosstab(q3_known['type_group'], q3_known['narrow']).reindex(columns=[False, True], fill_value=0)
-q3_types.columns = ['Not covered', 'Covered (3+)']
-q3_types.sort_values('Covered (3+)').plot(kind='barh', stacked=True, figsize=(8,5), color=['#bdbdbd','#355c7d'])
-plt.xlabel('Number of listings')
-plt.ylabel('')
-plt.tight_layout()
-plt.show()
-```
+Raising the threshold excludes 4,792 entire-home listings, all advertised by accounts with exactly two entire homes.
 
-<!-- Discuss which accommodation types dominate. Property type is a platform label, not proof of legal residential use. -->
+Under the two-home threshold, 32,180 entire-home listings could fall within scope, compared with 27,388 under the three-home threshold. The difference of 4,792 listings comes from accounts advertising exactly two entire homes.
 
-### Would the proposal capture commercial activity?
+### Where would registration be concentrated?
 
-Property counts alone may not reflect the scale of commercial activity. We compare estimated annual revenue and nights booked per listing among hosts with different portfolio sizes. Revenue measures gross economic activity rather than profit.
-
-```{python}
-#| label: tbl-q3-commercial
-#| echo: false
-#| tbl-cap: "Estimated commercial activity per entire-home listing, by host portfolio size."
-q3_economic = q3_entire.groupby('host_group').agg(
-    listings=('id','size'),
-    revenue_observed=(q3_rev,'count'),
-    median_revenue=(q3_rev,'median'),
-    median_nights=(q3_occ,'median')
-)
-q3_economic['revenue_missing_pct'] = 100 * (1-q3_economic['revenue_observed']/q3_economic['listings'])
-display(q3_economic.round(1))
-```
-
-```{python}
-#| label: fig-q3-commercial
-#| echo: false
-#| fig-cap: "Estimated nights booked and annual revenue per listing, by potential coverage under the three-home definition. The 90-night reference is not a test of legal compliance."
-q3_plot = q3_entire.dropna(subset=['host_id',q3_rev,q3_occ])
-fig, axes = plt.subplots(1, 2, figsize=(10,4), sharex=True, sharey=True)
-for ax, flag, title in zip(axes, [False,True], ['Not covered','Covered (3+)']):
-    part = q3_plot.loc[q3_plot['narrow'].eq(flag)]
-    ax.scatter(part[q3_occ],part[q3_rev],s=5,alpha=0.12,color='#355c7d')
-    ax.axvline(90,color='#a65d50',linestyle='--')
-    ax.set_yscale('symlog',linthresh=1000)
-    ax.set_xlim(0,365)
-    ax.set_title(f'{title} (n={len(part):,})')
-    ax.set_xlabel('Estimated nights booked')
-axes[0].set_ylabel('Estimated annual revenue (£)')
-plt.tight_layout()
-plt.show()
-```
-
-<!-- Insert findings after running. Revenue and nights are related by construction; do not interpret this as an independent causal relationship. Missing revenue is not treated as zero. Agree the revenue estimation method with Q2. -->
-
-### Where would the effects be concentrated?
-
-The geographical reach of the proposal may differ from the distribution of its economic burden. We compare the number of covered listings across boroughs and the additional charge as a share of estimated annual revenue.
-
-```{python}
-#| label: q3-borough-prepare
-#| echo: false
-#| output: false
-q3_area = 'neighbourhood_cleansed'
-q3_affected = q3_entire.loc[q3_entire['narrow']].copy()
-q3_charge = 1000 # illustrative annual additional charge, not an announced tax rate
-q3_positive = q3_affected.loc[q3_affected[q3_rev].gt(0)].copy()
-q3_positive['burden_pct'] = 100*q3_charge/q3_positive[q3_rev]
-q3_borough_summary = q3_entire.groupby(q3_area)['id'].size().rename('all_entire_homes').to_frame()
-q3_borough_summary = q3_borough_summary.join(q3_affected.groupby(q3_area)['id'].size().rename('affected_listings'))
-q3_borough_summary['affected_listings'] = q3_borough_summary['affected_listings'].fillna(0).astype(int)
-q3_borough_summary = q3_borough_summary.join(q3_positive.groupby(q3_area)['burden_pct'].agg(median_burden_pct='median', positive_revenue_n='count'))
-```
+For the map we use the three-home threshold. We count covered listings in the borough where each listing is located. Dividing this count by the 2025 dwelling stock from Q1 gives **potentially covered listings per 1,000 dwellings**. Counts indicate the potential volume of registrations. The rate shows how large that volume is relative to each borough’s housing stock. Q1 uses listings reviewed in the last year for its activity comparison. Here the registration scenario includes all entire-home listings linked to qualifying accounts, including those without a recent review.
 
 ```{python}
 #| label: fig-q3-map
 #| echo: false
-#| fig-cap: "Potentially covered entire-home listings and illustrative additional annual charge as a share of revenue. Burden is calculated only for listings with positive estimated revenue."
-q3_map = boroughs.merge(q3_borough_summary.reset_index(), left_on='neighbourhood',right_on=q3_area,how='left',validate='one_to_one').to_crs(27700)
-fig, axes = plt.subplots(1,2,figsize=(12,6))
-q3_map.plot(column='affected_listings',cmap='BuPu',legend=True,edgecolor='white',linewidth=0.5,ax=axes[0],missing_kwds={'color':'lightgrey'})
-q3_map.plot(column='median_burden_pct',cmap='OrRd',legend=True,edgecolor='white',linewidth=0.5,ax=axes[1],missing_kwds={'color':'lightgrey'})
-axes[0].set_title('Potentially covered listings')
-axes[1].set_title('Median additional charge / revenue (%)')
-for ax in axes:
-    ax.set_axis_off()
-plt.tight_layout()
-plt.show()
-```
+#| fig-cap: "Potentially covered entire-home Airbnb listings, September 2026. Each point represents one listing under the three-home threshold. Borough shading shows potentially covered listings per 1,000 dwellings."
 
-### What might higher Council Tax change?
-
-The proposal does not specify an additional tax amount. We therefore test illustrative annual charges of £500, £1,000 and £2,000, assuming each covered listing with positive estimated revenue represents a separate property liable for the charge. The estimates show relative financial pressure, not a forecast of market exit or relocation.
-
-```{python}
-#| label: tbl-q3-tax
-#| echo: false
-#| tbl-cap: "Illustrative additional charge as a share of estimated annual revenue (three-home definition)."
-q3_tax_rows = []
-for charge in [500,1000,2000]:
-    burden = 100*charge/q3_positive[q3_rev]
-    q3_tax_rows.append({'Additional charge (£)':charge,'Listings analysed':len(burden),'Median burden (%)':burden.median(),'Above 10% of revenue':burden.gt(10).sum()})
-display(pd.DataFrame(q3_tax_rows).round(1))
-```
-
-<!-- Discuss whether relative burdens vary spatially. No behavioural response or spatial displacement is estimated. -->
-
-### The spatial reach of the proposed regulation
-
-### The spatial gradient of regulatory exposure
-
-Drawing on urban density-gradient analysis 
-[@batty1992], we examine how the potential 
-reach of the proposed regulation varies 
-with distance from central London.
-
-Two dimensions of regulatory exposure 
-are considered:
-
-- Property exposure: the spatial density 
-  of potentially affected listings.
-- Economic exposure: the spatial density 
-  of estimated annual revenue associated 
-  with these listings.
-
-By comparing these two spatial gradients, 
-we investigate whether commercial short-term 
-letting activity and the properties affected 
-by the proposal follow similar patterns of 
-spatial concentration.
-
-```{python}
-#| echo: false
-#| warning: false
-
-
-
-import pandas as pd
-import numpy as np
 import geopandas as gpd
 import matplotlib.pyplot as plt
 
-# Reuse the snapshot already loaded as `df` at the top (no second download,
-# and no overwriting of `df`, which later sections depend on).
+# Apply Q2's three-home threshold to distinct entire-home listings.
+q3_entire = ent.drop_duplicates("id").copy()
+q3_entire["host_homes"] = q3_entire["host_id"].map(hosts["n_entire"])
+q3_affected = q3_entire.loc[q3_entire["host_homes"].ge(3)].copy()
 
-
-from shapely.geometry import Point
-
-# Create GeoDataFrame from existing dataframe
-gdf = gpd.GeoDataFrame(
-    df.copy(),
-    geometry=gpd.points_from_xy(
-        df["longitude"],
-        df["latitude"]
-    ),
-    crs="EPSG:4326"
+# Use Q1's dwelling stock to calculate the borough-level rate.
+q3_counts = (
+    q3_affected.groupby("neighbourhood_cleansed")["id"]
+    .nunique()
+    .rename("covered_listings")
 )
 
-# Project to British National Grid
-gdf = gdf.to_crs(epsg=27700)
+q3_boroughs = stock[["borough", "dwellings"]].merge(
+    q3_counts,
+    left_on="borough",
+    right_index=True,
+    how="left",
+    validate="one_to_one",
+)
+q3_boroughs["covered_listings"] = (
+    q3_boroughs["covered_listings"].fillna(0).astype(int)
+)
+assert q3_boroughs["covered_listings"].sum() == len(q3_affected)
+assert q3_boroughs["dwellings"].gt(0).all()
 
-# Central London reference point
-centre = gpd.GeoSeries(
-    [Point(-0.1278, 51.5074)],
-    crs="EPSG:4326"
-).to_crs(epsg=27700).iloc[0]
-
-# Distance from central London
-gdf["distance_km"] = (
-    gdf.geometry.distance(centre) / 1000
+q3_boroughs["covered_per_1000"] = (
+    1000 * q3_boroughs["covered_listings"] / q3_boroughs["dwellings"]
 )
 
-gdf[["id", "distance_km"]].head()
-```
-
-```{python}
-#| echo: false
-
-# Select entire-home listings
-
-entire = gdf[
-    gdf["room_type"] == "Entire home/apt"
-].drop_duplicates(subset="id").copy()
-
-# Count entire homes per host
-entire["host_portfolio"] = (
-    entire.groupby("host_id")["id"]
-    .transform("nunique")
-)
-
-# Narrow definition from Q2
-affected = entire[
-    entire["host_portfolio"] >= 3
-].copy()
-
-# Estimated annual revenue
-affected["revenue"] = pd.to_numeric(
-    affected["estimated_revenue_l365d"],
-    errors="coerce"
-)
-
-print("Affected listings:", len(affected))
-
-print(
-    "Missing revenue:",
-    affected["revenue"].isna().sum()
-)
-```
-
-```{python}
-#| label: fig-regulatory-gradient
-#| echo: false
-#| fig-cap: "Regulatory coverage by distance from central London under alternative definitions of professional hosting."
-
-import pandas as pd
-import numpy as np
-import geopandas as gpd
-import matplotlib.pyplot as plt
-from shapely.geometry import Point
-
-# 1. Load data
-
-# Reuse the snapshot already loaded as `df` at the top (no second download,
-# and no overwriting of `df`, which later sections depend on).
-
-# 2. Select entire-home listings
-
-radial = df[
-    df["room_type"] == "Entire home/apt"
-].drop_duplicates("id").copy()
-
-# 3. Define professional hosting
-
-radial["host_portfolio"] = (
-    radial.groupby("host_id")["id"]
-    .transform("nunique")
-)
-
-radial["broad"] = radial["host_portfolio"] >= 2
-radial["narrow"] = radial["host_portfolio"] >= 3
-
-# 4. Convert to spatial data
-
-radial = gpd.GeoDataFrame(
-    radial,
-    geometry=gpd.points_from_xy(
-        radial["longitude"],
-        radial["latitude"]
-    ),
-    crs="EPSG:4326"
+q3_background = boroughs.merge(
+    q3_boroughs[["borough", "covered_per_1000"]],
+    left_on="neighbourhood",
+    right_on="borough",
+    how="left",
+    validate="one_to_one",
 ).to_crs(epsg=27700)
 
-# 5. Calculate distance from Charing Cross
+# Coordinates are needed only for the point layer.
+q3_plot_data = q3_affected.dropna(subset=["longitude", "latitude"])
+q3_points = gpd.GeoDataFrame(
+    q3_plot_data,
+    geometry=gpd.points_from_xy(
+        q3_plot_data["longitude"], q3_plot_data["latitude"]
+    ),
+    crs="EPSG:4326",
+).to_crs(epsg=27700)
 
-centre = gpd.GeoSeries(
-    [Point(-0.1278, 51.5074)],
-    crs="EPSG:4326"
-).to_crs(epsg=27700).iloc[0]
+fig, ax = plt.subplots(figsize=(8, 7))
 
-radial["distance_km"] = (
-    radial.geometry.distance(centre) / 1000
+ax.scatter(
+    q3_points.geometry.x,
+    q3_points.geometry.y,
+    s=2,
+    color="#4a225e",
+    linewidths=0,
+    alpha=0.35,
+    rasterized=True,
+    zorder=1,
 )
 
-# 6. Create distance bands
-
-step = 2
-
-bins = np.arange(
-    0,
-    np.ceil(radial["distance_km"].max() / step)
-    * step + step,
-    step
+q3_background.plot(
+    ax=ax,
+    column="covered_per_1000",
+    cmap="Blues",
+    alpha=0.45,
+    edgecolor="#999999",
+    linewidth=0.5,
+    legend=True,
+    legend_kwds={
+        "label": "Potentially covered listings per 1,000 dwellings",
+        "shrink": 0.7,
+    },
+    missing_kwds={"color": "#eeeeee"},
+    zorder=2,
 )
 
-radial["distance_band"] = pd.cut(
-    radial["distance_km"],
-    bins=bins,
-    right=False
-)
-
-# 7. Aggregate listings by distance
-
-radial_summary = (
-    radial.groupby("distance_band", observed=True)
-    .agg(
-        total=("id", "count"),
-        broad=("broad", "sum"),
-        narrow=("narrow", "sum")
-    )
-    .reset_index()
-)
-
-radial_summary["distance"] = [
-    interval.mid
-    for interval in radial_summary["distance_band"]
-]
-
-# 8. Calculate regulatory coverage
-
-radial_summary["broad_pct"] = (
-    radial_summary["broad"]
-    / radial_summary["total"] * 100
-)
-
-radial_summary["narrow_pct"] = (
-    radial_summary["narrow"]
-    / radial_summary["total"] * 100
-)
-
-broad_mean = radial["broad"].mean() * 100
-narrow_mean = radial["narrow"].mean() * 100
-
-# Check that all listings are represented
-
-assert radial_summary["total"].sum() == len(radial)
-
-# 9. Exclude small samples from visualisation
-
-plot_data = radial_summary.copy()
-
-plot_data.loc[
-    plot_data["total"] < 30,
-    ["broad_pct", "narrow_pct"]
-] = np.nan
-
-# 10. Visualise spatial gradient
-
-fig, ax = plt.subplots(figsize=(10, 5))
-
-ax.plot(
-    plot_data["distance"],
-    plot_data["broad_pct"],
-    color="#315C83",
-    marker="o",
-    linewidth=2,
-    label="Broad definition (2+ homes)"
-)
-
-ax.plot(
-    plot_data["distance"],
-    plot_data["narrow_pct"],
-    color="#B65C42",
-    marker="o",
-    linewidth=2,
-    label="Narrow definition (3+ homes)"
-)
-
-ax.axhline(
-    broad_mean,
-    color="#315C83",
-    linestyle="--",
-    alpha=0.5,
-    label=f"London average: {broad_mean:.1f}%"
-)
-
-ax.axhline(
-    narrow_mean,
-    color="#B65C42",
-    linestyle="--",
-    alpha=0.5,
-    label=f"London average: {narrow_mean:.1f}%"
-)
-
-ax.set_xlabel("Distance from central London (km)")
-ax.set_ylabel("Entire-home listings affected (%)")
-
-ax.set_title(
-    "The spatial reach of the proposed regulation",
-    loc="left",
-    fontweight="bold"
-)
-
-ax.set_ylim(0, 100)
-ax.spines[["top", "right"]].set_visible(False)
-ax.grid(axis="y", alpha=0.15)
-ax.legend(frameon=False)
-
-plt.tight_layout()
+ax.set_axis_off()
 plt.show()
-
 ```
 
-To examine the geographical reach of the proposal, we adopt a radial approach inspired by urban density-gradient analysis by Michael Batty. Regulatory coverage is calculated as the proportion of entire-home listings operated by professional hosts within each 2 km distance band.
+Westminster has the largest potential registration volume (6,154 listings). The City of London has the highest count relative to its housing stock (51.9 per 1,000 dwellings), with 403 listings in total. These figures come from the borough summary. The map shows the locations of individual listings.
 
-The data also shows that except for the central London area , outer section of London has a slightly higher percentage of homes expected to be affected compare to the place in between. 
+### How does the potential Council Tax burden vary by borough?
 
-Given the variation in short-term rental patterns across London boroughs, a uniform licensing scheme may be less effective than context-sensitive regulation. Stricter requirements could be considered in areas with higher concentrations of professional landlords.
+We compare the annual Band D bills in the supplied Council Tax table with Q2's estimated annual gross revenue for entire-home listings under the three-home threshold. Each borough is represented by its median among listings with positive estimated revenue. A ranking comparison shows whether higher-revenue boroughs tend to have lower bills.
 
+***Council Tax burden***
+We define the illustrative Council Tax burden as the additional annual charge expressed as a percentage of each listing’s estimated annual gross revenue.
+The proposal gives no premium rate. We illustrate a **100% premium on a Band D bill**, equivalent to one additional annual Band D bill. We divide this extra bill by each listing's estimated gross revenue and report the median percentage by borough. For example, an extra £1,500 on £20,000 of gross revenue would be 7.5%. This is an illustrative comparison. We use the 2026/27 annual Band D Council Tax bills reported by Council Tax
+Checker as a borough-level benchmark [@counciltaxchecker_london]. Listings with zero or missing estimated revenue are excluded from the ratio.
+
+```{python}
+#| label: fig-q3-tax-geography
+#| echo: false
+#| fig-cap: "Left: annual Band D bills and median estimated annual gross revenue by borough. Right: borough median of the additional Band D bill as a percentage of each listing's estimated annual gross revenue. The analysis includes entire-home listings with positive estimated revenue linked to accounts advertising at least three entire homes in London."
+
+
+q3_tax_path = Path("../data/counciltax.csv")
+if not q3_tax_path.is_file():
+    q3_tax_path = Path("data/counciltax.csv")
+q3_tax = pd.read_csv(q3_tax_path, encoding="cp1252", usecols=["Borough", "Band D (annual)"])
+q3_tax = q3_tax.rename(columns={"Borough": "borough", "Band D (annual)": "band_d"})
+q3_tax["borough"] = q3_tax["borough"].str.strip()
+q3_tax["band_d"] = pd.to_numeric(q3_tax["band_d"].str.replace(r"[£,\s]", "", regex=True))
+
+q3_finance = q3_affected[["id", "neighbourhood_cleansed"]].rename(
+    columns={"neighbourhood_cleansed": "borough"}
+).merge(rev[["id", "rev_imputed"]], on="id", how="left", validate="one_to_one")
+q3_finance = q3_finance.merge(q3_tax, on="borough", how="left", validate="many_to_one")
+assert q3_finance["band_d"].notna().all()
+q3_positive = q3_finance.loc[q3_finance["rev_imputed"].gt(0)].copy()
+q3_positive["premium_pct"] = 100 * q3_positive["band_d"] / q3_positive["rev_imputed"]
+q3_tax_summary = q3_positive.groupby("borough", as_index=False).agg(
+    band_d=("band_d", "first"),
+    median_revenue=("rev_imputed", "median"),
+    median_premium_pct=("premium_pct", "median"),
+    listings=("id", "size"),
+)
+q3_tax_map = boroughs.merge(
+    q3_tax_summary, left_on="neighbourhood", right_on="borough",
+    how="inner", validate="one_to_one",
+).to_crs(27700)
+assert len(q3_tax_map) == len(q3_tax_summary) == len(q3_tax) == 33
+
+fig, axes = plt.subplots(
+    1, 2, figsize=(12, 4.8),
+    width_ratios=[1.6, 1],
+    layout="constrained",
+)
+
+qx = q3_tax_summary["band_d"]
+qy = q3_tax_summary["median_revenue"]
+leader_ids = {qy.idxmax(), qx.idxmin()}
+is_leader = q3_tax_summary.index.isin(leader_ids)
+
+ax = axes[0]
+ax.scatter(qx[~is_leader], qy[~is_leader], color="#355878", s=13, alpha=0.7)
+ax.scatter(qx[is_leader], qy[is_leader], color="#b34e17", s=28, zorder=4)
+
+for idx, row in q3_tax_summary.iterrows():
+    highlight = idx in leader_ids
+    ax.annotate(
+        row["borough"],
+        (row["band_d"], row["median_revenue"]),
+        xytext=(3, 2),
+        textcoords="offset points",
+        fontsize=7 if highlight else 5,
+        fontweight="bold" if highlight else "normal",
+        color="#b34e17" if highlight else "#355878",
+        zorder=5 if highlight else 3,
+    )
+
+ax.set(
+    xlabel="Annual Band D bill (£)",
+    ylabel="Median estimated gross revenue (£)",
+)
+ax.margins(x=0.12, y=0.10)
+
+q3_tax_map.plot(
+    ax=axes[1],
+    column="median_premium_pct",
+    cmap="OrRd",
+    legend=True,
+    legend_kwds={
+        "orientation": "horizontal",
+        "label": "Median premium (% of gross revenue)",
+        "shrink": 0.8,
+        "pad": 0.06,
+    },
+    edgecolor="white",
+    linewidth=0.5,
+)
+
+axes[1].set_title("Illustrative tax burden", fontsize=11)
+axes[1].set_axis_off()
+
+plt.show()
+
+
+```
+Westminster had the highest median estimated gross revenue (£25,024), while Wandsworth had the lowest Band D bill (£1,028). Under the illustrative premium, the median charge was 4.2% of estimated gross revenue in Westminster and 54.0% in Havering. The Havering estimate is based on 49 listings with positive estimated revenue.
+
+```{python}
+#| label: q3-tax-findings
+#| echo: false
+q3_tax_rho = qx.rank().corr(qy.rank())
+
+# Queen contiguity: two boroughs are neighbours if their polygons touch.
+geometries = list(q3_tax_map.geometry)
+weights = np.array([[int(a.touches(b)) for b in geometries] for a in geometries])
+values = q3_tax_map["median_premium_pct"].to_numpy()
+centered = values - values.mean()
+factor = len(centered) / (weights.sum() * (centered @ centered))
+q3_moran = factor * (centered @ weights @ centered)
+rng = np.random.default_rng(42)
+simulated = []
+for _ in range(999):
+    shuffled = rng.permutation(centered)
+    simulated.append(factor * (shuffled @ weights @ shuffled))
+q3_moran_p = (1 + np.count_nonzero(np.asarray(simulated) >= q3_moran)) / 1000
+
+print(f"Areas included: {len(values)}")
+print(f"Neighbour pairs: {int(weights.sum() / 2)}")
+print(f"Global Moran's I: {q3_moran:.2f}")
+print(f"One-sided permutation p-value: {q3_moran_p:.3f} ({len(simulated)} permutations)")
+
+```
+Under the illustrative Band D premium, neighbouring boroughs tended to have similar estimated burdens (Global Moran’s I = 0.35, one-sided permutation p = 0.003). The geographic pattern suggests that the same premium rule could produce different financial pressures across London.
+
+Across the 33 areas, higher median estimated revenue was associated with lower Band D bills (Spearman’s ρ = −0.44). Boroughs with similar estimated burdens tended to be neighbours (Global Moran’s I = 0.35, one-sided permutation p = 0.003, 999 permutations).
+
+The map shows where an illustrative premium would be large relative to gross revenue. It cannot establish which neighbourhoods contain statistically significant clusters, how many hosts would exit, or how much housing would return to long-term rental.
 
 ### What remains uncertain?
 
-A listing is not necessarily a distinct dwelling, and a host account is not necessarily a property owner. Planning permissions, primary residence status and actual tax liability cannot be identified from these data. 
-
-Since the infulence is very sptially different,short-term rental regulation alone may have limited effects on housing affordability. 
-
-Alternative measures, such as expanding social housing provision and addressing wider rental market pressures, should also be considered. Evaluating these measures would require additional evidence beyond short-term rental data.
-
-## 4. What are the likely benefits and drawbacks?
-
-
-The situation is different for different local city bouroughs and landlord groups , under this condition, a feasible regulation should reflect borough-level housing pressures, rather than listing density alone, avoiding disproportionate impacts on occasional hosts .
-
-At the same time, higher Council Tax may discourage commercial activity,
-When considering regulatory or licensing frameworks, a "one-size-fits-all" approach should be avoided. Instead, policies should be tailored to the specific circumstances of each locality—particularly in areas with a high concentration of hosts who qualify as "professional landlords."
-
-Furthermore, any measures aimed at lowering housing costs to achieve "affordable housing" goals—such as increasing the supply of social or subsidized housing or regulating rent levels—should be subject to careful evaluation. Such analysis does not require additional data mining, nor should it be confined solely to data from the short-term rental market.
+The estimates count platform listing IDs. Several listings may refer to one dwelling, and a host account can manage listings for several owners. The snapshot also lacks primary-residence status, planning permissions and actual tax liability. For the Mayor, the counts indicate the possible scale of registration under two definitions. Estimating a change in housing supply would also require evidence on how hosts respond.
 
 
 
-## 5. Can the story be reframed around social mobility or housing opportunity?
-
-- Housing opportunity should be framed around access to affordable, secure housing rather than simply reducing short-term rental activity.
-- Short-term rental regulation should complement wider housing policies, including social housing provision and rent regulation.
-- Policy evaluation should extend beyond Airbnb data to existing evidence on housing affordability, residential supply and socioeconomic inequality.
-
-
-
-<!-- below: seungmin answer -->
 ```{python}
 #| label: q45-numbers
 #| include: false
