@@ -1,5 +1,5 @@
 ---
-data: last-modified
+date: last-modified
 bibliography: airbnb.bib
 csl: harvard-cite-them-right.csl
 title: Geo-Pandas Express's Group Project
@@ -53,7 +53,7 @@ jupyter:
 
 We, Geo-Pandas Express, pledge our honour that the work presented in this assessment is our own. Where information has been derived from other sources, we confirm that this has been indicated in the work. Where a Large Language Model such as ChatGPT has been used we confirm that we have made its contribution to the final submission clear.
 
-Date: {last-modified}
+Date: 2026-12-11
 
 Student numbers: Seungmin Kim(24215757) Boya Hou(26130913) Nicole Okwoche (23020677)
 
