@@ -93,12 +93,11 @@ definitions of professional hosting would change the proposal’s reach.
 
 To assess the claim that Airbnb is ‘out of control’ in London, we first examine how entire-home listings are distributed across boroughs and compare their numbers with local housing stock. This shows where entire-home listings make up a larger share relative to the size of the local housing market. We then count how many host accounts meet each proposed threshold and estimate how many listings the proposal could cover under each definition.
 
-## General Analysis and Data GLimpse
 
-The 17 September 2026 Inside Airbnb snapshot contains 91,954 distinct London listings, of which 61,074 are classified as entire homes or apartments.
 
 ```{python}
 #| echo: False # to hide code block
+#| include: False
 #| label: importing
 #| description: Importing necessary libraries
 import os
@@ -115,6 +114,7 @@ from IPython.display import display
 
 ```{python}
 #| echo: False
+#| include: false
 #| label: file-location
 #| description: "Set up file location"
 ymd  = '20260917'
@@ -127,6 +127,7 @@ file = f'{ymd}-{city}-listings.csv.gz'
 
 ```{python}
 #| echo: False
+#| include: False
 #| label: downloading
 #| description: "Download the data"
 # Read IDs as strings so long Airbnb IDs are never rounded
@@ -143,28 +144,6 @@ else:
     print(f"Unable to download CSV '{url}'")
 
 print(f"df contains {df.shape[0]:,} rows and {df.shape[1]:,} columns.")
-```
-
-```{python}
-#| label: cleaning
-#| description: "Cleaning the data and dropping rows with missing values"
-#| echo: False
-#| output: False
-#| warning: False
-
-#  TODO: Cleaning the data , Mention Dropped data number in the report.
-print(df.isna().sum(axis=0).sort_values(ascending=False))
-print(df.isna().sum(axis=1).sort_values(ascending=False))
-
-# Drop rows with missing values in the following columns
-# df.dropna(subset=['col_1', 'col_2'], inplace=True)
-
-print(f"Before dropping rows, df contains {df.shape[0]:,} rows.")
-# cutoff = 5
-# df.drop(probs[probs > cutoff].index, inplace=True)
-# print(f"After dropping rows, df contains {df.shape[0]:,} rows.")
-
-# TODO: Mention number of rows dropped and why. Also mention that we are dropping rows with missing values in the columns 'col_1' and 'col_2'.
 ```
 
 ```{python}
@@ -270,11 +249,11 @@ bnb_entire = bnb.loc[bnb["room_type"].eq("Entire home/apt")]
 n_entire_homes = bnb_entire["id"].nunique()
 print(f"Entire-home or apartment listings: {n_entire_homes:,}")
 
+# We focus on entire-home listings ，because they are the most relevant to our question about the use of whole dwellings for short-term lettingCentral London Forward（2025）. Some may be primary residences let occasionally, which the data do not allow us to identify. We also report a broader scenario covering all listing types advertised by qualifying hosts.
+
+# The September 2026 snapshot shows that entire-home Airbnb listings are unevenly distributed across London. Westminster, Kensington and Chelsea, and Camden together account for 30.4% of London’s 61,074 entire-home listings. 
 ```
 
-We focus on entire-home listings ，because they are the most relevant to our question about the use of whole dwellings for short-term lettingCentral London Forward（2025）. Some may be primary residences let occasionally, which the data do not allow us to identify. We also report a broader scenario covering all listing types advertised by qualifying hosts.
-
-The September 2026 snapshot shows that entire-home Airbnb listings are unevenly distributed across London. Westminster, Kensington and Chelsea, and Camden together account for 30.4% of London’s 61,074 entire-home listings. 
 
 ```{python}
 #| label: number of homes listed
@@ -1212,7 +1191,7 @@ Counting accounts will **overstate** professional landlords where large accounts
 
 ### How many listings could fall within scope?
 
-We apply the host definitions from Q2 to the 17 September 2026 London snapshot. We first identify accounts advertising at least two, or at least three, distinct entire homes across London. We then count the distinct listings linked to those accounts. The main estimate covers entire homes because the proposal concerns the use of whole dwellings for short-term letting. The final column shows how the result changes if the proposal covers all room types advertised by qualifying accounts.
+Using the 17 September 2026 London snapshot, we apply Q2’s thresholds of at least two or at least three distinct entire-home listings per account. Our main estimate counts only entire-home listings from qualifying accounts. The final column shows the count across all room types.
 
 ```{python}
 #| label: q3-reach-calculation
@@ -1241,13 +1220,12 @@ q3_reach = pd.DataFrame(q3_rows)
 #display(q3_reach.round(1))
 
 ```
-Two-home threshold. The proposal could cover 32,180 entire-home listings linked to 5,161 host accounts. This represents 52.7% of London’s entire-home listings. If all room types are included, the estimate rises to 35,595 listings.
 
-Three-home threshold. The proposal could cover 27,388 entire-home listings linked to 2,765 host accounts, or 44.8% of London’s entire-home listings. Including all room types raises the estimate to 29,880 listings.
+Under the "Two-home threshold" threshold, 32,180 "entire-home listings" could fall within the scope of regulation.
 
-Raising the threshold excludes 4,792 entire-home listings, all advertised by accounts with exactly two entire homes.
+The "Three-home threshold." threshold could encompass 27,388 "entire-home listings," linked to 2,765 host accounts, representing 44.8% of all "entire-home listings" in London. If all listing types are included, the figure becomes 29,880.
 
-Under the two-home threshold, 32,180 entire-home listings could fall within scope, compared with 27,388 under the three-home threshold. The difference of 4,792 listings comes from accounts advertising exactly two entire homes.
+The difference between these two options is 4,792 listings.
 
 ### Where would registration be concentrated?
 
@@ -1441,7 +1419,7 @@ plt.show()
 
 
 ```
-Westminster had the highest median estimated gross revenue (£25,024), while Wandsworth had the lowest Band D bill (£1,028). Under the illustrative premium, the median charge was 4.2% of estimated gross revenue in Westminster and 54.0% in Havering. The Havering estimate is based on 49 listings with positive estimated revenue.
+Westminster had the highest median estimated gross revenue (£25,024), while Wandsworth had the lowest Band D bill (£1,028). Under the illustrative premium, the median charge was 4.2% of estimated gross revenue in Westminster and 54.0% in Havering.
 
 ```{python}
 #| label: q3-tax-findings
@@ -1580,9 +1558,14 @@ Yes, but only if the message is about returning homes rather than punishing host
 
 
 ## Use of AI
-We used ChatGPT to draft and refine the Python code for estimating the proposal's coverage, find relevant policies and supplementary datasets, polish my explanations of the methodology and findings, and fix Quarto rendering issues. We used Claude Code to troubleshoot code and resolve git merge and push problems. We also used AI for feedback on clarity and to find sources, which We read and checked ourselves.
+We used generative AI for :
+•⁠  ⁠Draft and refine the Python code 
+•⁠  ⁠Find relevant policies and supplementary datasets
+•⁠  ⁠Polish explanations of the methodology and finding
+•⁠  ⁠Fix Quarto rendering issues. 
+•⁠  ⁠Resolve git merge problem
 
-Strengths: AI sped up coding, helped us find documentation, made visualisations, and helped us explain our methodology and findings more clearly in English.
+Strengths: AI sped up coding, helped us find documentation, made visualisations, explain methodology and findings more clearly in English.
 
 Limitations: AI-generated code can be hard to understand. When we asked for more formal rewording, it sometimes changed or oversimplified what we meant. Its explanations had to be checked against our raw data and the team's agreed definitions. The core judgement and analysis remained our own work as the researcher.
 
