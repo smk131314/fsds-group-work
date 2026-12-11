@@ -124,6 +124,149 @@ url  = f'{host}/~jreades/data/{ymd}-{city}-listings.csv.gz'
 file = f'{ymd}-{city}-listings.csv.gz'
 snapshot_iso = f'{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}'   # e.g. 2026-09-17, used in URLs
 STOCK_YEAR = "2025"   # Table 100 sheet used for dwellings (quoted in the text)
+
+# Inside Airbnb borough boundaries for the same snapshot
+boroughs_url = (
+    "https://data.insideairbnb.com/united-kingdom/england/london/"
+    f"{snapshot_iso}/visualisations/neighbourhoods.geojson"
+)
+
+def here() -> Path:
+    """
+      Get current directory
+    """
+    try:                                          # .py script
+        return Path(__file__).resolve().parent
+    except NameError:
+        pass
+    try:                                          # VS Code .ipynb
+        return Path(__vsc_ipynb_file__).resolve().parent
+    except NameError:
+        pass
+    if os.environ.get("QUARTO_DOCUMENT_PATH"):    # quarto render (When Quarto sets the QUARTO_DOCUMENT_PATH environment variable, it points to the .qmd file being rendered)
+        return Path(os.environ["QUARTO_DOCUMENT_PATH"]).resolve()
+    return Path.cwd()                             # quarto render: working directory = .qmd folder
+
+BASE = here()
+DATA_DIR = BASE / "data"          # every input file is cached here; commit this folder
+out_dir = DATA_DIR / "clean"      # output directory for cleaned data and figures
+out_dir.mkdir(parents=True, exist_ok=True)
+
+# ---------- file checks ----------
+# A broken link often returns an HTML error page with status 200, which would
+# otherwise be saved and cached as if it were the data. Each check reads the
+# start of the file and returns an error message, or None if the file is fine.
+def _head(path, n=4096):
+    with open(path, "rb") as f:
+        return f.read(n)
+
+def _looks_like_html(b):
+    return b.lstrip()[:15].lower().startswith((b"<!doctype", b"<html"))
+
+def check_gzip(path):
+    b = _head(path)
+    if _looks_like_html(b):
+        return "the server returned a web page (HTML) instead of the data"
+    if not b.startswith(b"\x1f\x8b"):
+        return "it is not a gzip (.gz) file"
+    return None
+
+def check_geojson(path):
+    import json
+    b = _head(path)
+    if _looks_like_html(b):
+        return "the server returned a web page (HTML) instead of the data"
+    try:
+        with open(path, encoding="utf-8") as f:
+            gj = json.load(f)
+    except Exception:
+        return "it is not valid JSON (possibly an incomplete download)"
+    if not gj.get("features"):
+        return "it contains no features (borough polygons)"
+    return None
+
+def check_ods(path):
+    import zipfile
+    b = _head(path)
+    if _looks_like_html(b):
+        return "the server returned a web page (HTML) instead of the spreadsheet"
+    if not zipfile.is_zipfile(path):
+        return "it is not an .ods spreadsheet (not a zip archive)"
+    with zipfile.ZipFile(path) as z:
+        mime = z.read("mimetype").decode() if "mimetype" in z.namelist() else ""
+    if "opendocument.spreadsheet" not in mime:
+        return f"it is not an OpenDocument spreadsheet (mimetype: '{mime}')"
+    return None
+
+def validate(path, check, url=None):
+    """Raise a clear error if `path` fails `check` (and delete a bad download)."""
+    path = Path(path)
+    if check is None:
+        return path
+    problem = check(path)
+    if problem:
+        if url is not None:                # only delete files we downloaded
+            path.unlink(missing_ok=True)
+        where = f"downloaded from {url}" if url else "found locally"
+        raise ValueError(
+            f"'{path.name}' ({where}) cannot be used: {problem}.\n"
+            + ("The bad file was deleted. Check the link (it may have moved) "
+               "or place a correct copy at this path and render again."
+               if url else "Replace it with a correct copy and render again.")
+        )
+    return path
+
+def download(url: str, dest, check=None) -> Path:
+    """
+    Download `url` to `dest` unless the file is already there.
+    Returns the local path, so later renders reuse the saved copy and
+    no longer depend on the original link staying online.
+    `check` (optional) verifies the file format, for new and cached files.
+    """
+    import ssl
+    from urllib.request import Request, urlopen
+    dest = Path(dest)
+    if dest.exists() and dest.stat().st_size > 0:
+        return validate(dest, check, url)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    # (no print here: it would appear in the report on the first render)
+    # Try the system certificates first (works behind university/company
+    # proxies); if verification fails, retry with certifi's bundle (fixes
+    # CERTIFICATE_VERIFY_FAILED on python.org installs of macOS Python).
+    contexts = [ssl.create_default_context()]
+    try:
+        import certifi
+        contexts.append(ssl.create_default_context(cafile=certifi.where()))
+    except ImportError:
+        pass
+    req = Request(url, headers={"User-Agent": "Mozilla/5.0 (FSDS group project)"})
+    # Write to a temporary file first, so a failed download never leaves a
+    # half-written file that later renders would mistake for the real one
+    tmp = dest.with_name(dest.name + ".part")
+    last_error = None
+    for ctx in contexts:
+        try:
+            with urlopen(req, timeout=300, context=ctx) as r, open(tmp, "wb") as f:
+                while chunk := r.read(1 << 20):
+                    f.write(chunk)
+            last_error = None
+            break
+        except Exception as e:
+            tmp.unlink(missing_ok=True)
+            last_error = e
+            if "CERTIFICATE_VERIFY_FAILED" not in str(e):
+                break                     # not a certificate problem: don't retry
+    if last_error is not None:
+        raise RuntimeError(
+            f"Could not download {url} ({type(last_error).__name__}: {last_error}).\n"
+            f"Check the internet connection and the link, or place a copy of the "
+            f"file at '{dest}' and render again."
+        ) from last_error
+    if tmp.stat().st_size == 0:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError(f"Download from {url} was empty.")
+    tmp.replace(dest)
+    return validate(dest, check, url)
 ```
 
 ```{python}
@@ -133,11 +276,34 @@ STOCK_YEAR = "2025"   # Table 100 sheet used for dwellings (quoted in the text)
 #| description: "Download the data"
 # Read IDs as strings so long Airbnb IDs are never rounded
 id_dtypes = {"id": "string", "host_id": "string"}
-source = file if os.path.exists(file) else url
+# A copy next to the .qmd (older setup) is used if present; otherwise the
+# file is downloaded once into data/ and reused on every later render.
+legacy_copy = BASE / file
+if legacy_copy.exists():
+    listings_file = validate(legacy_copy, check_gzip)
+else:
+    listings_file = download(url, DATA_DIR / file, check=check_gzip)
 try:
-    df = pd.read_csv(source, compression="gzip", dtype=id_dtypes, low_memory=False)
+    df = pd.read_csv(listings_file, compression="gzip", dtype=id_dtypes, low_memory=False)
 except Exception as e:
-    raise RuntimeError(f"Unable to read listings from '{source}'") from e
+    raise RuntimeError(
+        f"Unable to read listings from '{listings_file}'. The file may be "
+        "incomplete: delete it and render again to download a fresh copy."
+    ) from e
+
+# The columns the analysis relies on must all be present
+required_cols = {
+    "id", "host_id", "host_name", "room_type", "neighbourhood_cleansed",
+    "latitude", "longitude", "price", "number_of_reviews_ltm",
+    "estimated_occupancy_l365d", "minimum_nights_avg_ntm", "availability_365",
+    "host_listings_count", "calculated_host_listings_count",
+    "calculated_host_listings_count_entire_homes",
+}
+missing_cols = sorted(required_cols - set(df.columns))
+if missing_cols:
+    raise ValueError(f"Listings file is missing columns: {missing_cols}")
+if df.empty:
+    raise ValueError(f"Listings file '{listings_file}' has no rows.")
 
 print(f"df contains {df.shape[0]:,} rows and {df.shape[1]:,} columns.")
 ```
@@ -156,42 +322,7 @@ assert df["id"].is_unique, "Duplicate listing IDs in snapshot"
 #| description: "Set up configuration variables and utility functions"
 #| echo: False
 #| output: false
-# Output directory for cleaned data and figures
-def here() -> Path:
-    """
-      Get current directory
-    """
-    try:                                          # .py script
-        return Path(__file__).resolve().parent
-    except NameError:
-        pass
-    try:                                          # VS Code .ipynb
-        return Path(__vsc_ipynb_file__).resolve().parent
-    except NameError:
-        pass
-    if os.environ.get("QUARTO_DOCUMENT_PATH"):    # quarto render (When Quarto sets the QUARTO_DOCUMENT_PATH environment variable, it points to the .qmd file being rendered)
-        return Path(os.environ["QUARTO_DOCUMENT_PATH"]).resolve()
-    return Path.cwd()                             # quarto render: working directory = .qmd folder
-
-BASE = here()
-out_dir = BASE / "data" / "clean"
-out_dir.mkdir(parents=True, exist_ok=True)
-
-def download(url: str, dest) -> Path:
-    """
-    Download `url` to `dest` unless the file is already there.
-    Returns the local path, so later renders reuse the saved copy.
-    """
-    from urllib.request import Request, urlopen
-    dest = Path(dest)
-    if dest.exists() and dest.stat().st_size > 0:
-        return dest
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    print(f"Downloading {url}")
-    req = Request(url, headers={"User-Agent": "Mozilla/5.0 (FSDS group project)"})
-    with urlopen(req, timeout=120) as r, open(dest, "wb") as f:
-        f.write(r.read())
-    return dest
+# here(), BASE, DATA_DIR, out_dir and download() are defined in `file-location`
 
 # ---------- style ----------
 BLUE, YELLOW, GREEN, LIGHTGREEN, LIGHTBLUE = "#1942CDFF", "#FDC718FF", "#1D373AFF", "#3E938BFF", "#73D8FEFF"
@@ -292,11 +423,17 @@ mh_min_name, mh_min_pct = mh_share.idxmin(), f"{mh_share.min():.1f}%"
 #| label: London airbnb numbers per bough
 #| description: "Count the number of entire-home listings per borough"
 
-boroughs_url = (
-    "https://data.insideairbnb.com/united-kingdom/england/london/"
-    f"{snapshot_iso}/visualisations/neighbourhoods.geojson"
-)
-boroughs = gpd.read_file(boroughs_url)
+# boroughs_url is set in `file-location`; the file is cached in data/ so the
+# map still renders after Inside Airbnb removes this snapshot from its site.
+boroughs_file = download(boroughs_url, DATA_DIR / f"{ymd}-{city}-neighbourhoods.geojson",
+                         check=check_geojson)
+boroughs = gpd.read_file(boroughs_file)
+if len(boroughs) != 33 or "neighbourhood" not in boroughs.columns:
+    raise ValueError(
+        f"Expected 33 London boroughs with a 'neighbourhood' column in "
+        f"'{boroughs_file.name}', found {len(boroughs)} rows and columns "
+        f"{list(boroughs.columns)}."
+    )
 
 london_map = boroughs.merge(
     borough_summary,
@@ -383,14 +520,31 @@ STOCK_URL  = ("https://assets.publishing.service.gov.uk/media/"
               "6a0dcbb05c3c79da61662e38/LiveTable100.ods")
 # STOCK_YEAR is set in the `file-location` chunk (it is quoted in the text above)
 
-stock_file = download(STOCK_URL, BASE / "data" / "LiveTable100.ods")
+# pandas needs odfpy to read .ods; stop early with a clear message if missing
+try:
+    import odf  # noqa: F401
+except ImportError:
+    raise ImportError(
+        "Reading Live Table 100 (.ods) needs the 'odfpy' package, which is not "
+        "installed in this environment. Run `pip install odfpy` in the "
+        "container, then render again."
+    ) from None
 
-# Pick the sheet whose name contains the year (needs odfpy: pip install odfpy)
-sheets = pd.ExcelFile(stock_file, engine="odf").sheet_names
+stock_file = download(STOCK_URL, DATA_DIR / "LiveTable100.ods", check=check_ods)
+
+try:
+    sheets = pd.ExcelFile(stock_file, engine="odf").sheet_names
+except Exception as e:
+    raise ValueError(
+        f"Could not open '{stock_file}' as a spreadsheet. Delete it and render "
+        "again to download a fresh copy."
+    ) from e
 year_sheets = [s for s in sheets if STOCK_YEAR in str(s)]
 if not year_sheets:
     raise ValueError(f"No sheet for {STOCK_YEAR} in Table 100. Sheets: {sheets}")
-raw = pd.read_excel(stock_file, engine="odf", sheet_name=year_sheets[0], header=None)
+raw = pd.read_excel(stock_file, engine="odf", sheet_name=year_sheets[0],
+                    header=None, dtype=str)
+stock_source = f"{stock_file.name} / sheet '{year_sheets[0]}'"
 
 # The header row is the first row with a cell mentioning "code"
 # (this skips the title/notes rows above the table, however many there are)
@@ -410,19 +564,27 @@ london_rows = body[body[code_i].astype(str).str.strip().str.startswith("E09")]
 # Name column = first text column after the code that is not a number
 name_i = next(i for i in body.columns[code_i + 1:]
               if pd.to_numeric(london_rows[i], errors="coerce").isna().all())
-# Total column = the last header containing "total"
+# Total column = the last header containing "total"; if the CSV has one column
+# per year instead, use the column whose header contains STOCK_YEAR
 total_i = max((i for i, h in enumerate(headers) if "total" in h.lower()), default=None)
 if total_i is None:
-    raise ValueError(f"No 'total' column in Table 100. Headers: {headers}")
+    total_i = max((i for i, h in enumerate(headers) if STOCK_YEAR in h), default=None)
+if total_i is None:
+    raise ValueError(f"No 'total' or '{STOCK_YEAR}' column in Table 100. Headers: {headers}")
 
 stock = pd.DataFrame({
     "code":      london_rows[code_i].astype(str).str.strip(),
     "borough":   london_rows[name_i].astype(str).str.strip(),
-    "dwellings": pd.to_numeric(london_rows[total_i], errors="coerce"),  # [x] / .. -> NaN
+    # CSV exports may keep thousands separators ("1,234"); [x] / .. -> NaN
+    "dwellings": pd.to_numeric(london_rows[total_i].astype(str)
+                               .str.replace(r"[,\s]", "", regex=True), errors="coerce"),
 }).reset_index(drop=True)
 
 assert len(stock) == 33, f"Expected 33 London boroughs, found {len(stock)}"
-print(f"Table 100 sheet '{year_sheets[0]}': '{headers[name_i]}' / '{headers[total_i]}'")
+assert stock["dwellings"].notna().all(), (
+    "Some boroughs have no dwelling count in Table 100:\n"
+    f"{stock.loc[stock['dwellings'].isna(), ['code', 'borough']]}")
+print(f"Table 100 ({stock_source}): '{headers[name_i]}' / '{headers[total_i]}'")
 
 # --- Borough boundaries ---
 # Reuse the Inside Airbnb borough polygons already loaded as `boroughs`
@@ -1318,10 +1480,17 @@ Checker as a borough-level benchmark [@counciltaxchecker_london]. Listings with 
 #| fig-cap: "Left: annual Band D bills and median estimated annual gross revenue by borough. Right: borough median of the additional Band D bill as a percentage of each listing's estimated annual gross revenue. The analysis includes entire-home listings with positive estimated revenue linked to accounts advertising at least three entire homes in London."
 
 
-q3_tax_path = Path("../data/counciltax.csv")
-if not q3_tax_path.is_file():
-    q3_tax_path = Path("data/counciltax.csv")
-q3_tax = pd.read_csv(q3_tax_path, encoding="cp1252", usecols=["Borough", "Band D (annual)"])
+# Supplied by hand (no download link): must be committed with the project
+q3_tax_path = next(
+    (p for p in [DATA_DIR / "counciltax.csv", BASE.parent / "data" / "counciltax.csv"]
+     if p.is_file()),
+    None,
+)
+if q3_tax_path is None:
+    raise FileNotFoundError(
+        f"counciltax.csv not found. Put it in '{DATA_DIR}' and render again."
+    )
+q3_tax =pd.read_csv(q3_tax_path, encoding="cp1252", usecols=["Borough", "Band D (annual)"])
 q3_tax = q3_tax.rename(columns={"Borough": "borough", "Band D (annual)": "band_d"})
 q3_tax["borough"] = q3_tax["borough"].str.strip()
 q3_tax["band_d"] = pd.to_numeric(q3_tax["band_d"].str.replace(r"[£,\s]", "", regex=True))
