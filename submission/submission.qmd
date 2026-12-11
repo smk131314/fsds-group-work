@@ -1217,15 +1217,14 @@ Counting accounts will **overstate** professional landlords where large accounts
 We apply the host definitions from Q2 to the 17 September 2026 London snapshot. We first identify accounts advertising at least two, or at least three, distinct entire homes across London. We then count the distinct listings linked to those accounts. The main estimate covers entire homes because the proposal concerns the use of whole dwellings for short-term letting. The final column shows how the result changes if the proposal covers all room types advertised by qualifying accounts.
 
 ```{python}
-#| label: q3-reach-table
+#| label: q3-reach-calculation
 #| echo: false
-#| output: asis
-#| tbl-cap: "London Airbnb listings potentially covered under each host definition. The percentage uses all entire-home listings in the snapshot as its denominator."
+#| include: false
 
 # ChatGPT assisted in revising this analysis and its explanation.
 from IPython.display import display
-
 q3_entire = ent.drop_duplicates("id").copy()
+
 q3_entire["host_homes"] = q3_entire["host_id"].map(hosts["n_entire"])
 q3_rows = []
 for threshold in (2, 3):
@@ -1240,19 +1239,15 @@ for threshold in (2, 3):
     })
 
 q3_reach = pd.DataFrame(q3_rows)
-print("| Min. homes | Hosts | Entire homes | Share | All types |")
-print("|---:|---:|---:|---:|---:|")
 
-for threshold, hosts_n, entire_n, share, all_n in q3_reach.itertuples(
-    index=False, name=None
-):
-    print(f"| {threshold}+ | {hosts_n:,} | {entire_n:,} | {share:.1f}% | {all_n:,} |")
+#display(q3_reach.round(1))
 
-print()
-print(": London Airbnb listings potentially covered by the proposal. {#tbl-q3-reach}")
-print()
-print("*Note.* Share uses all entire-home listings in the snapshot as the denominator.")
 ```
+Two-home threshold. The proposal could cover 32,180 entire-home listings linked to 5,161 host accounts. This represents 52.7% of London’s entire-home listings. If all room types are included, the estimate rises to 35,595 listings.
+
+Three-home threshold. The proposal could cover 27,388 entire-home listings linked to 2,765 host accounts, or 44.8% of London’s entire-home listings. Including all room types raises the estimate to 29,880 listings.
+
+Raising the threshold excludes 4,792 entire-home listings, all advertised by accounts with exactly two entire homes.
 
 Under the two-home threshold, 32,180 entire-home listings could fall within scope, compared with 27,388 under the three-home threshold. The difference of 4,792 listings comes from accounts advertising exactly two entire homes.
 
