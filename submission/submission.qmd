@@ -1217,9 +1217,11 @@ Counting accounts will **overstate** professional landlords where large accounts
 We apply the host definitions from Q2 to the 17 September 2026 London snapshot. We first identify accounts advertising at least two, or at least three, distinct entire homes across London. We then count the distinct listings linked to those accounts. The main estimate covers entire homes because the proposal concerns the use of whole dwellings for short-term letting. The final column shows how the result changes if the proposal covers all room types advertised by qualifying accounts.
 
 ```{python}
-#| label: tbl-q3-reach
+#| label: q3-reach-table
 #| echo: false
+#| output: asis
 #| tbl-cap: "London Airbnb listings potentially covered under each host definition. The percentage uses all entire-home listings in the snapshot as its denominator."
+
 # ChatGPT assisted in revising this analysis and its explanation.
 from IPython.display import display
 
@@ -1238,7 +1240,18 @@ for threshold in (2, 3):
     })
 
 q3_reach = pd.DataFrame(q3_rows)
-display(q3_reach.round(1))
+print("| Min. homes | Hosts | Entire homes | Share | All types |")
+print("|---:|---:|---:|---:|---:|")
+
+for threshold, hosts_n, entire_n, share, all_n in q3_reach.itertuples(
+    index=False, name=None
+):
+    print(f"| {threshold}+ | {hosts_n:,} | {entire_n:,} | {share:.1f}% | {all_n:,} |")
+
+print()
+print(": London Airbnb listings potentially covered by the proposal. {#tbl-q3-reach}")
+print()
+print("*Note.* Share uses all entire-home listings in the snapshot as the denominator.")
 ```
 
 Under the two-home threshold, 32,180 entire-home listings could fall within scope, compared with 27,388 under the three-home threshold. The difference of 4,792 listings comes from accounts advertising exactly two entire homes.
