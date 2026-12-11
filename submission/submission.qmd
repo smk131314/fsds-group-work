@@ -1469,9 +1469,9 @@ plt.show()
 
 ### How does the potential Council Tax burden vary by borough?
 
-We compare the annual Band D bills in the supplied Council Tax table with Q2's estimated annual gross revenue for entire-home listings under the three-home threshold. Each borough is represented by its median among listings with positive estimated revenue. A ranking comparison shows whether higher-revenue boroughs tend to have lower bills.
-
-***Council Tax burden*** We define the illustrative Council Tax burden as the additional annual charge expressed as a percentage of each listing’s estimated annual gross revenue. The proposal gives no premium rate. We illustrate a **100% premium on a Band D bill**, equivalent to one additional annual Band D bill. We divide this extra bill by each listing's estimated gross revenue and report the median percentage by borough. For example, an extra £1,500 on £20,000 of gross revenue would be 7.5%. This is an illustrative comparison. We use the 2026/27 annual Band D Council Tax bills reported by Council Tax Checker as a borough-level benchmark [@counciltaxchecker_london]. Listings with zero or missing estimated revenue are excluded from the ratio.
+We define the illustrative ***Council Tax burden***as the additional annual charge expressed as a percentage of each listing’s estimated annual gross revenue. The proposal gives no premium rate. We illustrate a **100% premium on a Band D bill**,
+ 
+Equivalent to one additional annual Band D bill. We divide this extra bill by each listing's estimated gross revenue and report the median percentage by borough. For example, an extra £1,500 on £20,000 of gross revenue would be 7.5%. This is an illustrative comparison. We use the 2026/27 annual Band D Council Tax bills reported by Council Tax Checker as a borough-level benchmark [@counciltaxchecker_london]. Listings with zero or missing estimated revenue are excluded from the ratio.
 
 ```{python}
 #| label: fig-q3-tax-geography
