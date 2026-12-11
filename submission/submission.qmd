@@ -1349,13 +1349,15 @@ Westminster has the largest potential registration volume (6,154 listings). The 
 
 We compare the annual Band D bills in the supplied Council Tax table with Q2's estimated annual gross revenue for entire-home listings under the three-home threshold. Each borough is represented by its median among listings with positive estimated revenue. A ranking comparison shows whether higher-revenue boroughs tend to have lower bills.
 
+***Council Tax burden***
+We define the illustrative Council Tax burden as the additional annual charge expressed as a percentage of each listing’s estimated annual gross revenue.
 The proposal gives no premium rate. We illustrate a **100% premium on a Band D bill**, equivalent to one additional annual Band D bill. We divide this extra bill by each listing's estimated gross revenue and report the median percentage by borough. For example, an extra £1,500 on £20,000 of gross revenue would be 7.5%. This is an illustrative comparison. We use the 2026/27 annual Band D Council Tax bills reported by Council Tax
 Checker as a borough-level benchmark [@counciltaxchecker_london]. Listings with zero or missing estimated revenue are excluded from the ratio.
 
 ```{python}
 #| label: fig-q3-tax-geography
 #| echo: false
-#| fig-cap: "Band D Council Tax and median estimated short-let revenue (left), and the median illustrative premium as a share of gross revenue (right). Three-home threshold and positive estimated revenue only."
+#| fig-cap: "Left: annual Band D bills and median estimated annual gross revenue by borough. Right: borough median of the additional Band D bill as a percentage of each listing's estimated annual gross revenue. The analysis includes entire-home listings with positive estimated revenue linked to accounts advertising at least three entire homes in London."
 
 
 q3_tax_path = Path("../data/counciltax.csv")
@@ -1424,11 +1426,19 @@ q3_tax_map.plot(
     column="median_premium_pct",
     cmap="OrRd",
     legend=True,
-    legend_kwds={"label": "Additional bill / gross revenue (%)"},
+    legend_kwds={
+        "orientation": "horizontal",
+        "label": "Median premium (% of gross revenue)",
+        "shrink": 0.8,
+        "pad": 0.06,
+    },
     edgecolor="white",
     linewidth=0.5,
 )
+
+axes[1].set_title("Illustrative tax burden", fontsize=11)
 axes[1].set_axis_off()
+
 plt.show()
 
 
@@ -1454,7 +1464,13 @@ for _ in range(999):
     simulated.append(factor * (shuffled @ weights @ shuffled))
 q3_moran_p = (1 + np.count_nonzero(np.asarray(simulated) >= q3_moran)) / 1000
 
+print(f"Areas included: {len(values)}")
+print(f"Neighbour pairs: {int(weights.sum() / 2)}")
+print(f"Global Moran's I: {q3_moran:.2f}")
+print(f"One-sided permutation p-value: {q3_moran_p:.3f} ({len(simulated)} permutations)")
+
 ```
+Under the illustrative Band D premium, neighbouring boroughs tended to have similar estimated burdens (Global Moran’s I = 0.35, one-sided permutation p = 0.003). The geographic pattern suggests that the same premium rule could produce different financial pressures across London.
 
 Across the 33 areas, higher median estimated revenue was associated with lower Band D bills (Spearman’s ρ = −0.44). Boroughs with similar estimated burdens tended to be neighbours (Global Moran’s I = 0.35, one-sided permutation p = 0.003, 999 permutations).
 
