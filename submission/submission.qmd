@@ -55,12 +55,15 @@ We, Geo-Pandas Express, pledge our honour that the work presented in this assess
 
 Date: {last-modified}
 
-Student numbers: Seungmin Kim(24215757) Boya Hou(26130913) Nicole Okwoche (23020677)
+Student numbers: 
+Seungmin Kim(24215757)
+Boya Hou(26130913)
+Nicole Okwoche (23020677)
 
 ## Priorities for Feedback
 
 - Does the briefing clearly distinguish between Airbnb listings and the properties that could be subject to registration or higher Council Tax?
-- Is there cohesion in the briefing throughout?
+- Is there cohesion in the briefing throughout? 
 
 {{< pagebreak >}}
 
@@ -69,14 +72,24 @@ Student numbers: Seungmin Kim(24215757) Boya Hou(26130913) Nicole Okwoche (23020
 ## Executive summary
 
 <!-- TODO: Complete together after the other sections are drafted. -->
-
 The opposition proposes requiring professional landlords to register their properties and pay higher Council Tax. The proposal leaves open how a professional landlord would be identified and which properties would fall within scope. This briefing examines the scale of short-term letting in London and how assumptions about eligibility change the proposal's estimated reach.
+
 
 ## Policy context
 
-Central London Forward (2025, p. 15) recommends distinguishing **professional short-term letting** from **occasional letting**. It describes professional short-term letting as the commercial letting of an entire property that is not used as a primary residence. Occasional letting can include renting out a main home while the resident is away or letting part of it while the host is present.
+Central London Forward (2025, p. 15) recommends distinguishing
+**professional short-term letting** from **occasional letting**. It describes
+professional short-term letting as the commercial letting of an entire
+property that is not used as a primary residence. Occasional letting can
+include renting out a main home while the resident is away or letting
+part of it while the host is present.
 
-This distinction matters for the proposal. An entire-home listing could be a home let occasionally or a property used for commercial short-term letting. The Inside Airbnb data identify the listing type, but they do not show whether the property is a primary residence. We therefore use the number of entire-home listings per host account to test how different definitions of professional hosting would change the proposal’s reach.
+This distinction matters for the proposal. An entire-home listing could
+be a home let occasionally or a property used for commercial short-term
+letting. The Inside Airbnb data identify the listing type, but they do
+not show whether the property is a primary residence. We therefore use
+the number of entire-home listings per host account to test how different
+definitions of professional hosting would change the proposal’s reach.
 
 To assess the claim that Airbnb is ‘out of control’ in London, we first examine how entire-home listings are distributed across boroughs and compare their numbers with local housing stock. This shows where entire-home listings make up a larger share relative to the size of the local housing market. We then count how many host accounts meet each proposed threshold and estimate how many listings the proposal could cover under each definition.
 
@@ -261,7 +274,7 @@ print(f"Entire-home or apartment listings: {n_entire_homes:,}")
 
 We focus on entire-home listings ，because they are the most relevant to our question about the use of whole dwellings for short-term lettingCentral London Forward（2025）. Some may be primary residences let occasionally, which the data do not allow us to identify. We also report a broader scenario covering all listing types advertised by qualifying hosts.
 
-The September 2026 snapshot shows that entire-home Airbnb listings are unevenly distributed across London. Westminster, Kensington and Chelsea, and Camden together account for 30.4% of London’s 61,074 entire-home listings.
+The September 2026 snapshot shows that entire-home Airbnb listings are unevenly distributed across London. Westminster, Kensington and Chelsea, and Camden together account for 30.4% of London’s 61,074 entire-home listings. 
 
 ```{python}
 #| label: number of homes listed
@@ -410,13 +423,18 @@ fig.savefig("london_airbnb_multi_listing_share.png", dpi=160, bbox_inches="tight
 plt.show()
 ```
 
-The share linked to multi-listing hosts also varies across boroughs, from 77.0% in Westminster to 30.6% in Hackney. These maps provide a starting point for the briefing.
+The share linked to multi-listing hosts also varies across boroughs, from 77.0% in Westminster to 30.6% in Hackney. These maps provide a starting point for the briefing. 
 
+<<<<<<< HEAD
 The dwelling stock also differs geospatially and so we combine Airbnb listing counts with borough-level dwelling estimates.
+=======
+The dwelling stock also differs geospatially and so we combine Airbnb listing counts with borough-level dwelling estimates. 
+>>>>>>> 107aa76be567d160031a9f2418e9b677bb17d2a7
 
 **Dwellings per borough**. The London Datastore has a dwelling stock estimates by local authority district, at 31st March dataset, which is data from DCLG Table 125. The national source is the GOV.UK dwelling stock live tables, and Live table 100 gives a tenure breakdown. The tenure table is a more relevant base for a rent-gap argument than all dwellings. We use the 2025 figures, the closest available to the Inside Airbnb snapshot.
 
-**Borough boundaries**. The GLA's London Boroughs dataset: Official Ordnance Survey polygons showing Borough boundaries and reference code to link to national statistics, under the Open Government Licence.
+**Borough boundaries**. The GLA's London Boroughs dataset: Official Ordnance Survey polygons showing Borough boundaries and reference code to link to national statistics, under the Open Government Licence. 
+
 
 ```{python}
 #| include: false
@@ -633,7 +651,7 @@ The highest rates are in `{python} q1_names_text`, led by `{python} f"{q1_top_ra
 
 | Assumption | Value used | Reason / source | If it's wrong |
 |------------------|------------------|------------------|------------------|
-| Review rate | 30%, 50% and 72% (50% central) | Inside Airbnb data assumptions (50%); \[source for 30% and 72%\] | A lower real rate means more homes over 90 nights |
+| Review rate | 30%, 50% and 72% (50% central) | Inside Airbnb data assumptions (50%); \Inside Airbnb. (n.d.). Data assumptions. Insideairbnb.Com. Retrieved 11 December 2026, from https://insideairbnb.com/data-assumptions/ | A lower real rate means more homes over 90 nights |
 | Length of stay | 3 nights, or the listing's minimum if longer | Inside Airbnb data assumptions | Longer real stays mean more homes over 90 nights |
 
 : Assumptions used in Section 1
@@ -1157,15 +1175,16 @@ Most hosts are occasional: `{python} K["single"]` have a single listing. Yet mul
 
 The choice between the two thresholds matters less than it might appear. Moving from two homes to three removes `{python} K["drop_h"]` of hosts but only `{python} K["drop_l"]` of listings (@fig-threshold). In other words, the narrow definition halves the number of landlords a register would need to process while still covering `{python} K["l3"]` homes, because most of the hosts it drops own exactly two.
 
-![Hosts and listings caught by each candidate definition](data/clean/fig3_definition_2_vs_3.png){#fig-threshold width="85%"}
+![Hosts and listings caught by each candidate definition](data/clean/fig3_definition_2_vs_3.png){#fig-threshold width=85%}
 
 What is counted matters more than where the line is drawn. If we count only listings reviewed in the past year, the narrow group falls to `{python} K["h3_active"]` hosts. If we count only homes estimated to be let for more than 90 nights a year (already the legal limit for entire homes in London), it falls to `{python} K["h3_90"]` hosts with `{python} K["l3_90"]` homes (@fig-funnel). This hard core is breaking an existing rule, not exploiting a missing one.
 
-![From all hosts to high-intensity operators](data/clean/fig5_funnel.png){#fig-funnel width="85%"}
+![From all hosts to high-intensity operators](data/clean/fig5_funnel.png){#fig-funnel width=85%}
 
 Professional hosts are not spread evenly. They run `{python} K["ldn_pro"]` of entire homes across London, but `{python} K["b1p"]` in the `{python} K["b1"]` and `{python} K["b2p"]` in `{python} K["b2"]`, against `{python} K["blp"]` in `{python} K["bl"]` (@fig-borough).
 
-![Share of entire-home listings run by professional hosts, by borough](data/clean/fig7_borough_pro_share.png){#fig-borough width="85%"}
+![Share of entire-home listings run by professional hosts, by borough](data/clean/fig7_borough_pro_share.png){#fig-borough width=85%}
+
 :::
 
 ### How much do they earn?
@@ -1175,11 +1194,11 @@ Professional hosts are not spread evenly. They run `{python} K["ldn_pro"]` of en
 
 Professional hosts earn a disproportionate share of Airbnb revenue (@fig-revenue-share). Among hosts with any bookings, the top 10% earned `{python} K["top10_rev"]` of revenue last year, compared with 48% in New York [@wachsmuth2018]. As in US cities, these gains accrue to those who already own more than one property [@bivens2019], and so widen the gap between London's housing "haves" and "have-nots" [@travers2016].
 
-![Share of hosts, listings and estimated revenue under each definition](data/clean/fig8_revenue_share.png){#fig-revenue-share width="85%"}
+![Share of hosts, listings and estimated revenue under each definition](data/clean/fig8_revenue_share.png){#fig-revenue-share width=85%}
 
 Size, however, is a poor guide to earnings. The 20 largest accounts list `{python} K["top20_ent"]` of entire homes but earn only `{python} K["top20_rev"]` of revenue (@fig-top20). A threshold based on listing counts will therefore catch dormant accounts while missing smaller, high-earning operators.
 
-![The 20 largest accounts: listings and estimated revenue](data/clean/fig6_top20_hosts_revenue.png){#fig-top20 width="85%"}
+![The 20 largest accounts: listings and estimated revenue](data/clean/fig6_top20_hosts_revenue.png){#fig-top20 width=85%}
 
 It is important to note that revenue is estimated: the quoted nightly price multiplied by estimated nights booked. `{python} K["no_price"]` of listings have no price; we fill these with the borough and room-type median, which changes the headline shares by about one percentage point.
 :::
@@ -1192,98 +1211,278 @@ It is important to note that revenue is estimated: the quoted nightly price mult
 Counting accounts will **overstate** professional landlords where large accounts are letting agents managing homes for many owners; the opposition's proposal does not say whether agent or owner would register. It will **understate** them where owners split homes across family or company accounts, which a threshold would encourage. `{python} K["out3"]` of narrow-definition hosts also appear to list homes outside London, which we exclude. Finally, the data cannot distinguish owned, sub-let and council homes. The adviser's council flat would only be found by linking listings to HM Land Registry and council tax records.
 :::
 
+
 ## 3. How many properties could the proposal affect?
 
-*Boya*
+### How many listings could fall within scope?
 
-### Scope and method
-
-Central London Forward (2025, p. 15) distinguishes professional short-term letting from occasional letting of a primary residence.
-
-The Inside Airbnb data do not identify primary residences.
+We apply the host definitions from Q2 to the 17 September 2026 London snapshot. We first identify accounts advertising at least two, or at least three, distinct entire homes across London. We then count the distinct listings linked to those accounts. The main estimate covers entire homes because the proposal concerns the use of whole dwellings for short-term letting. The final column shows how the result changes if the proposal covers all room types advertised by qualifying accounts.
 
 ```{python}
-#chatgpt is used for coding help
+#| label: q3-reach-calculation
+#| echo: false
+#| include: false
 
-from pathlib import Path
+# ChatGPT assisted in revising this analysis and its explanation.
+from IPython.display import display
+q3_entire = ent.drop_duplicates("id").copy()
 
-import pandas as pd
-
-snapshot_url = (
-    "https://data.insideairbnb.com/united-kingdom/england/london/"
-    "2026-06-19/data/listings.csv.gz"
-)
-snapshot_file = Path("data/listings-london-2026-06-19.csv.gz")
-snapshot_source = snapshot_file if snapshot_file.is_file() else snapshot_url
-
-# Use only the list needed 
-listings = pd.read_csv(
-    snapshot_source,
-    usecols=["id", "host_id", "room_type"],
-    dtype={"id": "string", "host_id": "string", "room_type": "string"},
-)
-assert listings.notna().all().all(), "Check missing listing IDs, host IDs or room types."
-assert listings["id"].is_unique, "Check duplicate listing IDs before counting."
-
-entire_homes = listings.loc[listings["room_type"].eq("Entire home/apt")]
-homes_per_host = entire_homes.groupby("host_id")["id"].nunique()
-total_entire_homes = entire_homes["id"].nunique()
-
-scenarios = []
+q3_entire["host_homes"] = q3_entire["host_id"].map(hosts["n_entire"])
+q3_rows = []
 for threshold in (2, 3):
-    qualifying_hosts = homes_per_host[homes_per_host.ge(threshold)].index
-    entire_count = entire_homes.loc[
-        entire_homes["host_id"].isin(qualifying_hosts), "id"
-    ].nunique()
-    all_count = listings.loc[
-        listings["host_id"].isin(qualifying_hosts), "id"
-    ].nunique()
-    scenarios.append({
+    accounts = hosts.index[hosts["n_entire"].ge(threshold)]
+    covered = q3_entire.loc[q3_entire["host_id"].isin(accounts)]
+    q3_rows.append({
         "Minimum entire homes per host": threshold,
-        "Qualifying host accounts": qualifying_hosts.size,
-        "Entire-home listings": entire_count,
-        "Share of London entire homes (%)": 100 * entire_count / total_entire_homes,
-        "Listings of all room types": all_count,
+        "Host accounts": len(accounts),
+        "Entire-home listings": covered["id"].nunique(),
+        "Share of entire-home listings (%)": 100 * len(covered) / len(q3_entire),
+        "All room types": df.loc[df["host_id"].isin(accounts), "id"].nunique(),
     })
 
-reach = pd.DataFrame(scenarios).set_index("Minimum entire homes per host")
-table_lines = [
-    "| Minimum entire homes per host | Qualifying host accounts | Entire-home listings | Share of London entire homes | Listings of all room types |",
-    "| ---: | ---: | ---: | ---: | ---: |",
-]
-for threshold, row in reach.iterrows():
-    table_lines.append(
-        f"| {threshold} | {row.iloc[0]:,.0f} | {row.iloc[1]:,.0f} | "
-        f"{row.iloc[2]:.1f}% | {row.iloc[3]:,.0f} |"
-    )
-print("\n".join(table_lines))
-```
+q3_reach = pd.DataFrame(q3_rows)
 
-### Estimated reach
+#display(q3_reach.round(1))
+
+```
+Two-home threshold. The proposal could cover 32,180 entire-home listings linked to 5,161 host accounts. This represents 52.7% of London’s entire-home listings. If all room types are included, the estimate rises to 35,595 listings.
+
+Three-home threshold. The proposal could cover 27,388 entire-home listings linked to 2,765 host accounts, or 44.8% of London’s entire-home listings. Including all room types raises the estimate to 29,880 listings.
+
+Raising the threshold excludes 4,792 entire-home listings, all advertised by accounts with exactly two entire homes.
+
+Under the two-home threshold, 32,180 entire-home listings could fall within scope, compared with 27,388 under the three-home threshold. The difference of 4,792 listings comes from accounts advertising exactly two entire homes.
+
+### Where would registration be concentrated?
+
+For the map we use the three-home threshold. We count covered listings in the borough where each listing is located. Dividing this count by the 2025 dwelling stock from Q1 gives **potentially covered listings per 1,000 dwellings**. Counts indicate the potential volume of registrations. The rate shows how large that volume is relative to each borough’s housing stock. Q1 uses listings reviewed in the last year for its activity comparison. Here the registration scenario includes all entire-home listings linked to qualifying accounts, including those without a recent review.
 
 ```{python}
-two = reach.loc[2]
-three = reach.loc[3]
-difference = two["Entire-home listings"] - three["Entire-home listings"]
-print(
-    f"At a minimum of two entire homes per host, the proposal could cover "
-    f"**{two['Entire-home listings']:,.0f} entire-home listings** "
-    f"({two['Share of London entire homes (%)']:.1f}% of the London total). "
-    f"Raising the threshold to three reduces this to "
-    f"**{three['Entire-home listings']:,.0f} listings** "
-    f"({three['Share of London entire homes (%)']:.1f}%), a difference of "
-    f"**{difference:,.0f} listings**. If all room types linked to qualifying "
-    f"accounts are included, the estimates rise to "
-    f"{two['Listings of all room types']:,.0f} and "
-    f"{three['Listings of all room types']:,.0f}, respectively."
+#| label: fig-q3-map
+#| echo: false
+#| fig-cap: "Potentially covered entire-home Airbnb listings, September 2026. Each point represents one listing under the three-home threshold. Borough shading shows potentially covered listings per 1,000 dwellings."
+
+import geopandas as gpd
+import matplotlib.pyplot as plt
+
+# Apply Q2's three-home threshold to distinct entire-home listings.
+q3_entire = ent.drop_duplicates("id").copy()
+q3_entire["host_homes"] = q3_entire["host_id"].map(hosts["n_entire"])
+q3_affected = q3_entire.loc[q3_entire["host_homes"].ge(3)].copy()
+
+# Use Q1's dwelling stock to calculate the borough-level rate.
+q3_counts = (
+    q3_affected.groupby("neighbourhood_cleansed")["id"]
+    .nunique()
+    .rename("covered_listings")
 )
+
+q3_boroughs = stock[["borough", "dwellings"]].merge(
+    q3_counts,
+    left_on="borough",
+    right_index=True,
+    how="left",
+    validate="one_to_one",
+)
+q3_boroughs["covered_listings"] = (
+    q3_boroughs["covered_listings"].fillna(0).astype(int)
+)
+assert q3_boroughs["covered_listings"].sum() == len(q3_affected)
+assert q3_boroughs["dwellings"].gt(0).all()
+
+q3_boroughs["covered_per_1000"] = (
+    1000 * q3_boroughs["covered_listings"] / q3_boroughs["dwellings"]
+)
+
+q3_background = boroughs.merge(
+    q3_boroughs[["borough", "covered_per_1000"]],
+    left_on="neighbourhood",
+    right_on="borough",
+    how="left",
+    validate="one_to_one",
+).to_crs(epsg=27700)
+
+# Coordinates are needed only for the point layer.
+q3_plot_data = q3_affected.dropna(subset=["longitude", "latitude"])
+q3_points = gpd.GeoDataFrame(
+    q3_plot_data,
+    geometry=gpd.points_from_xy(
+        q3_plot_data["longitude"], q3_plot_data["latitude"]
+    ),
+    crs="EPSG:4326",
+).to_crs(epsg=27700)
+
+fig, ax = plt.subplots(figsize=(8, 7))
+
+ax.scatter(
+    q3_points.geometry.x,
+    q3_points.geometry.y,
+    s=2,
+    color="#4a225e",
+    linewidths=0,
+    alpha=0.35,
+    rasterized=True,
+    zorder=1,
+)
+
+q3_background.plot(
+    ax=ax,
+    column="covered_per_1000",
+    cmap="Blues",
+    alpha=0.45,
+    edgecolor="#999999",
+    linewidth=0.5,
+    legend=True,
+    legend_kwds={
+        "label": "Potentially covered listings per 1,000 dwellings",
+        "shrink": 0.7,
+    },
+    missing_kwds={"color": "#eeeeee"},
+    zorder=2,
+)
+
+ax.set_axis_off()
+plt.show()
 ```
 
-### What the estimate covers
+Westminster has the largest potential registration volume (6,154 listings). The City of London has the highest count relative to its housing stock (51.9 per 1,000 dwellings), with 403 listings in total. These figures come from the borough summary. The map shows the locations of individual listings.
 
-A listing ID identifies an advertisement, and multiple advertisements can refer to the same dwelling. A host ID identifies an account that may be operated by an owner, an agent or a property manager. The thresholds can also miss someone who commercially lets a single entire property. These estimates describe visible London Airbnb listings in the 19 June 2026 release. They cannot establish how many distinct dwellings would be registered or liable for higher Council Tax.
+### How does the potential Council Tax burden vary by borough?
 
-Alsudais (2021) highlights the importance of recording the exact Inside Airbnb release for reproducibility. Cox and Slee's (2016) New York analysis illustrates how changes in listing visibility can alter estimates of multi-listing activity. The scenario counts here are tied to the specified London snapshot.
+We compare the annual Band D bills in the supplied Council Tax table with Q2's estimated annual gross revenue for entire-home listings under the three-home threshold. Each borough is represented by its median among listings with positive estimated revenue. A ranking comparison shows whether higher-revenue boroughs tend to have lower bills.
+
+***Council Tax burden***
+We define the illustrative Council Tax burden as the additional annual charge expressed as a percentage of each listing’s estimated annual gross revenue.
+The proposal gives no premium rate. We illustrate a **100% premium on a Band D bill**, equivalent to one additional annual Band D bill. We divide this extra bill by each listing's estimated gross revenue and report the median percentage by borough. For example, an extra £1,500 on £20,000 of gross revenue would be 7.5%. This is an illustrative comparison. We use the 2026/27 annual Band D Council Tax bills reported by Council Tax
+Checker as a borough-level benchmark [@counciltaxchecker_london]. Listings with zero or missing estimated revenue are excluded from the ratio.
+
+```{python}
+#| label: fig-q3-tax-geography
+#| echo: false
+#| fig-cap: "Left: annual Band D bills and median estimated annual gross revenue by borough. Right: borough median of the additional Band D bill as a percentage of each listing's estimated annual gross revenue. The analysis includes entire-home listings with positive estimated revenue linked to accounts advertising at least three entire homes in London."
+
+
+q3_tax_path = Path("../data/counciltax.csv")
+if not q3_tax_path.is_file():
+    q3_tax_path = Path("data/counciltax.csv")
+q3_tax = pd.read_csv(q3_tax_path, encoding="cp1252", usecols=["Borough", "Band D (annual)"])
+q3_tax = q3_tax.rename(columns={"Borough": "borough", "Band D (annual)": "band_d"})
+q3_tax["borough"] = q3_tax["borough"].str.strip()
+q3_tax["band_d"] = pd.to_numeric(q3_tax["band_d"].str.replace(r"[£,\s]", "", regex=True))
+
+q3_finance = q3_affected[["id", "neighbourhood_cleansed"]].rename(
+    columns={"neighbourhood_cleansed": "borough"}
+).merge(rev[["id", "rev_imputed"]], on="id", how="left", validate="one_to_one")
+q3_finance = q3_finance.merge(q3_tax, on="borough", how="left", validate="many_to_one")
+assert q3_finance["band_d"].notna().all()
+q3_positive = q3_finance.loc[q3_finance["rev_imputed"].gt(0)].copy()
+q3_positive["premium_pct"] = 100 * q3_positive["band_d"] / q3_positive["rev_imputed"]
+q3_tax_summary = q3_positive.groupby("borough", as_index=False).agg(
+    band_d=("band_d", "first"),
+    median_revenue=("rev_imputed", "median"),
+    median_premium_pct=("premium_pct", "median"),
+    listings=("id", "size"),
+)
+q3_tax_map = boroughs.merge(
+    q3_tax_summary, left_on="neighbourhood", right_on="borough",
+    how="inner", validate="one_to_one",
+).to_crs(27700)
+assert len(q3_tax_map) == len(q3_tax_summary) == len(q3_tax) == 33
+
+fig, axes = plt.subplots(
+    1, 2, figsize=(12, 4.8),
+    width_ratios=[1.6, 1],
+    layout="constrained",
+)
+
+qx = q3_tax_summary["band_d"]
+qy = q3_tax_summary["median_revenue"]
+leader_ids = {qy.idxmax(), qx.idxmin()}
+is_leader = q3_tax_summary.index.isin(leader_ids)
+
+ax = axes[0]
+ax.scatter(qx[~is_leader], qy[~is_leader], color="#355878", s=13, alpha=0.7)
+ax.scatter(qx[is_leader], qy[is_leader], color="#b34e17", s=28, zorder=4)
+
+for idx, row in q3_tax_summary.iterrows():
+    highlight = idx in leader_ids
+    ax.annotate(
+        row["borough"],
+        (row["band_d"], row["median_revenue"]),
+        xytext=(3, 2),
+        textcoords="offset points",
+        fontsize=7 if highlight else 5,
+        fontweight="bold" if highlight else "normal",
+        color="#b34e17" if highlight else "#355878",
+        zorder=5 if highlight else 3,
+    )
+
+ax.set(
+    xlabel="Annual Band D bill (£)",
+    ylabel="Median estimated gross revenue (£)",
+)
+ax.margins(x=0.12, y=0.10)
+
+q3_tax_map.plot(
+    ax=axes[1],
+    column="median_premium_pct",
+    cmap="OrRd",
+    legend=True,
+    legend_kwds={
+        "orientation": "horizontal",
+        "label": "Median premium (% of gross revenue)",
+        "shrink": 0.8,
+        "pad": 0.06,
+    },
+    edgecolor="white",
+    linewidth=0.5,
+)
+
+axes[1].set_title("Illustrative tax burden", fontsize=11)
+axes[1].set_axis_off()
+
+plt.show()
+
+
+```
+Westminster had the highest median estimated gross revenue (£25,024), while Wandsworth had the lowest Band D bill (£1,028). Under the illustrative premium, the median charge was 4.2% of estimated gross revenue in Westminster and 54.0% in Havering. The Havering estimate is based on 49 listings with positive estimated revenue.
+
+```{python}
+#| label: q3-tax-findings
+#| echo: false
+q3_tax_rho = qx.rank().corr(qy.rank())
+
+# Queen contiguity: two boroughs are neighbours if their polygons touch.
+geometries = list(q3_tax_map.geometry)
+weights = np.array([[int(a.touches(b)) for b in geometries] for a in geometries])
+values = q3_tax_map["median_premium_pct"].to_numpy()
+centered = values - values.mean()
+factor = len(centered) / (weights.sum() * (centered @ centered))
+q3_moran = factor * (centered @ weights @ centered)
+rng = np.random.default_rng(42)
+simulated = []
+for _ in range(999):
+    shuffled = rng.permutation(centered)
+    simulated.append(factor * (shuffled @ weights @ shuffled))
+q3_moran_p = (1 + np.count_nonzero(np.asarray(simulated) >= q3_moran)) / 1000
+
+print(f"Areas included: {len(values)}")
+print(f"Neighbour pairs: {int(weights.sum() / 2)}")
+print(f"Global Moran's I: {q3_moran:.2f}")
+print(f"One-sided permutation p-value: {q3_moran_p:.3f} ({len(simulated)} permutations)")
+
+```
+Under the illustrative Band D premium, neighbouring boroughs tended to have similar estimated burdens (Global Moran’s I = 0.35, one-sided permutation p = 0.003). The geographic pattern suggests that the same premium rule could produce different financial pressures across London.
+
+Across the 33 areas, higher median estimated revenue was associated with lower Band D bills (Spearman’s ρ = −0.44). Boroughs with similar estimated burdens tended to be neighbours (Global Moran’s I = 0.35, one-sided permutation p = 0.003, 999 permutations).
+
+The map shows where an illustrative premium would be large relative to gross revenue. It cannot establish which neighbourhoods contain statistically significant clusters, how many hosts would exit, or how much housing would return to long-term rental.
+
+### What remains uncertain?
+
+The estimates count platform listing IDs. Several listings may refer to one dwelling, and a host account can manage listings for several owners. The snapshot also lacks primary-residence status, planning permissions and actual tax liability. For the Mayor, the counts indicate the possible scale of registration under two definitions. Estimating a change in housing supply would also require evidence on how hosts respond.
+
+
 
 ```{python}
 #| label: q45-numbers
@@ -1310,7 +1509,8 @@ CONVERSION  = [0.3, 0.5, 0.7]   # assumed share of hard-core homes returning to 
 #   lenient : open nights + estimated booked nights >= 140
 BR_AVAIL, BR_LET = 140, 70
 q4 = ent[["id", "host_id", "availability_365", "estimated_occupancy_l365d", "over90"]].copy()
-q4["n_entire_host"] = q4["host_id"].map(hosts["n_entire"])
+q4_host_n = ent.groupby("host_id")["id"].size()          # entire homes per host (own copy)
+q4["n_entire_host"] = q4["host_id"].map(q4_host_n)
 q4["pro2"] = q4["n_entire_host"].ge(2)
 let70 = q4["estimated_occupancy_l365d"].ge(BR_LET)
 q4["br_strict"]  = let70 & q4["availability_365"].ge(BR_AVAIL)
@@ -1362,7 +1562,11 @@ The proposal combines two measures with different effects. Registration creates 
 
 |   | Pros | Cons |
 |------------------------|------------------------|------------------------|
+<<<<<<< HEAD
 | **Mayor** | Responds to public concern. Registration addresses the main weakness found in Section 1: no one knows how many nights homes are let. Endorsing it costs little, as a national register is due in `{python} Q["register"]` [@mhclg2026register]. No benchmark for 'out of control' or 'professional'. | Council Tax rates are set by boroughs; the Mayor controls only the GLA precept (`{python} Q["precept"]` at Band D), so adopting the tax element promises something he cannot deliver. A register would also expose his own adviser. The Mayor's adviser's lets undermine credibility; estimates rest on assumptions (range: {python} f"{over_low:`,}"`–`{python} f"{over_high:,}"` homes). |
+=======
+| **Mayor** | Responds to public concern. Registration addresses the main weakness found in Section 1: no one knows how many nights homes are let. Endorsing it costs little, as a national register is due in `{python} Q["register"]` [@mhclg2026register]. No benchmark for 'out of control' or 'professional'. | Council Tax rates are set by boroughs; the Mayor controls only the GLA precept (`{python} Q["precept"]` at Band D), so adopting the tax element promises something he cannot deliver. A register would also expose his own adviser. The Mayor's adviser's lets undermine credibility; estimates rest on assumptions (range: `{python} f"{q1_over_low:,}"`–`{python} f"{q1_over_high:,}"` homes). |
+>>>>>>> 107aa76be567d160031a9f2418e9b677bb17d2a7
 | **Residents** | Enforcement aimed at the `{python} Q["hard_hosts"]` hosts letting `{python} Q["hard_homes"]` homes beyond the 90-night limit could return homes to long-term renting. Linking registration to council records could detect sub-let social housing. | Thresholds based on host accounts misfire (Section 2): the broad definition captures `{python} Q["h2"]` accounts, `{python} Q["drop_h"]` of which have exactly two homes, but misses single-property commercial lets. Occasional hosts face paperwork if the definition is loose. Benefits as well as costs fall mostly in central boroughs. |
 | **City** | Better data for enforcing the 90-night rule; additional revenue for boroughs. | Lets available for at least `{python} Q["br_avail"]` nights and let for at least `{python} Q["br_let"]` pay business rates, not Council Tax [@keystone2025]. We estimate this covers `{python} Q["br_low"]`–`{python} Q["br_high"]` of professional listings and `{python} Q["br90_low"]`–`{python} Q["br90_high"]` of homes let beyond 90 nights, which a higher rate would miss. Boroughs can already charge a 100% second-home premium [@mhclg2024premium]. Operators may split accounts or move platforms. Hosts may remove listings or go unregistered. Tourist spending may fall. |
 
@@ -1382,6 +1586,12 @@ Yes, but only if the message is about returning homes rather than punishing host
 
 **Suggested message:** *"Homes for Londoners, not hidden hotels: we will protect families who let their home while away, enforce the law on those who don't live in what they let, and put council homes back in the hands of the people waiting for them."*
 
+
 ## References
 
+<<<<<<< HEAD
 <!-- Draft AI disclosure for the group to review: ChatGPT assisted in drafting structure of some text, preparing and running the Python scenario analysis, and organising this QMD. -->
+=======
+
+<!-- Draft AI disclosure for the group to review: ChatGPT assisted in drafting structure of some text, preparing and running the Python scenario analysis, and organising this QMD. -->
+>>>>>>> 107aa76be567d160031a9f2418e9b677bb17d2a7
