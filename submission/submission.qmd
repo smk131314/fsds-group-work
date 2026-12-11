@@ -1251,52 +1251,50 @@ For the map we use the three-home threshold. We count covered listings in the bo
 #| label: fig-q3-map
 #| echo: false
 #| fig-cap: "Locations of potentially covered entire-home Airbnb listings, September 2026. Each point is a listing linked to an account advertising at least three entire homes in London."
-q3_affected = q3_entire.loc[q3_entire["host_homes"].ge(3)].copy()
-q3_counts = (
-    q3_affected.groupby("neighbourhood_cleansed")["id"]
-    .nunique().rename("covered_listings")
-)
-q3_boroughs = stock[["borough", "dwellings"]].merge(
-    q3_counts, left_on="borough", right_index=True, how="left",
+
+q3_background = boroughs.merge(
+    q3_boroughs[["borough", "covered_per_1000"]],
+    left_on="neighbourhood",
+    right_on="borough",
+    how="left",
     validate="one_to_one",
-)
-q3_boroughs["covered_listings"] = q3_boroughs["covered_listings"].fillna(0).astype(int)
-assert q3_boroughs["covered_listings"].sum() == len(q3_affected)
-assert q3_boroughs["dwellings"].gt(0).all()
-q3_boroughs["covered_per_1000"] = (
-    1000 * q3_boroughs["covered_listings"] / q3_boroughs["dwellings"]
-)
-
-# Keep listings with usable coordinates for the point map.
-q3_plot_data = q3_affected.dropna(subset=["longitude", "latitude"])
-
-q3_points = gpd.GeoDataFrame(
-    q3_plot_data,
-    geometry=gpd.points_from_xy(
-        q3_plot_data["longitude"], q3_plot_data["latitude"]
-    ),
-    crs="EPSG:4326",
 ).to_crs(epsg=27700)
 
 fig, ax = plt.subplots(figsize=(8, 7))
 
-boroughs.to_crs(epsg=27700).plot(
+# Borough shading shows the rate relative to local dwelling stock.
+q3_background.plot(
     ax=ax,
-    facecolor="#f5f5f5",
-    edgecolor="#b0b0b0",
+    column="covered_per_1000",
+    cmap="Blues",
+    alpha=0.45,
+    edgecolor="#999999",
     linewidth=0.5,
+    legend=True,
+    legend_kwds={
+        "label": "Potentially covered listings per 1,000 dwellings",
+        "shrink": 0.7,
+    },
+    missing_kwds={"color": "#eeeeee"},
+    zorder=2,
 )
 
-q3_points.plot(
-    ax=ax,
-    color="#513786",
-    markersize=1.4,
-    alpha=0.25,
-    rasterized=True,  # keeps the PDF manageable with thousands of points
+
+ax.scatter(
+    q3_points.geometry.x,
+    q3_points.geometry.y,
+    s=2,
+    color="#4a225e",
+    linewidths=0,
+    alpha=0.35,
+    rasterized=True,
+    zorder=1,
 )
+
 
 ax.set_axis_off()
 plt.show()
+
 ```
 
 Westminster has the largest potential registration volume (6,154 listings). The City of London has the highest count relative to its housing stock (51.9 per 1,000 dwellings), with 403 listings in total. These figures come from the borough summary. The map shows the locations of individual listings.
