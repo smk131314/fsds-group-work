@@ -1694,7 +1694,7 @@ pd.Series(Q).to_csv(out_dir / "q45_numbers.csv")
 
 ## 4. What are the likely benefits and drawbacks?
 
-The proposal combines two measures with different effects. Registration creates information; a higher Council Tax rate changes incentives. Their pros and cons differ for each group (@tbl-q4).
+The proposal combines two measures with different effects. Registration creates information; a higher Council Tax rate changes incentives. Their pros and cons differ for each group.
 
 |   | Pros | Cons |
 |------------------------|------------------------|------------------------|
