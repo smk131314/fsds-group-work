@@ -94,11 +94,10 @@ definitions of professional hosting would change the proposal’s reach.
 To assess the claim that Airbnb is ‘out of control’ in London, we first examine how entire-home listings are distributed across boroughs and compare their numbers with local housing stock. This shows where entire-home listings make up a larger share relative to the size of the local housing market. We then count how many host accounts meet each proposed threshold and estimate how many listings the proposal could cover under each definition.
 
 
-
 ```{python}
 #| echo: False # to hide code block
-#| include: False
 #| label: importing
+#| output: false
 #| description: Importing necessary libraries
 import os
 from pathlib import Path
@@ -114,7 +113,7 @@ from IPython.display import display
 
 ```{python}
 #| echo: False
-#| include: false
+#| output: false
 #| label: file-location
 #| description: "Set up file location"
 ymd  = '20260917'
@@ -127,23 +126,27 @@ file = f'{ymd}-{city}-listings.csv.gz'
 
 ```{python}
 #| echo: False
-#| include: False
+#| output: false
 #| label: downloading
 #| description: "Download the data"
 # Read IDs as strings so long Airbnb IDs are never rounded
 id_dtypes = {"id": "string", "host_id": "string"}
-if os.path.exists(file):
-  try:
-    df = pd.read_csv(file, dtype=id_dtypes, low_memory=False)
-  except:
-    print(f"Unable to read CSV '{file}'")
-else:
-  try:
-    df = pd.read_csv(url, compression='gzip', dtype=id_dtypes, low_memory=False)
-  except:
-    print(f"Unable to download CSV '{url}'")
+source = file if os.path.exists(file) else url
+try:
+    df = pd.read_csv(source, compression="gzip", dtype=id_dtypes, low_memory=False)
+except Exception as e:
+    raise RuntimeError(f"Unable to read listings from '{source}'") from e
 
 print(f"df contains {df.shape[0]:,} rows and {df.shape[1]:,} columns.")
+```
+
+```{python}
+#| label: data-checks
+#| include: false
+# No rows are dropped. Missing values are handled where each analysis needs
+# them (price imputation in `host-revenue`, missing coordinates in the Q3 map),
+# so every count in the text refers to the full snapshot.
+assert df["id"].is_unique, "Duplicate listing IDs in snapshot"
 ```
 
 ```{python}
@@ -230,8 +233,6 @@ def save(fig, name):
 # Reuse the snapshot already loaded as `df` (same file and URL) instead of
 # downloading it a second time. Copy it so Section 2's extra columns on `df`
 # do not leak into `bnb`.
-from IPython.display import display
-
 bnb = df.copy()
 
 print("Rows and columns:", bnb.shape)
@@ -254,53 +255,6 @@ print(f"Entire-home or apartment listings: {n_entire_homes:,}")
 # The September 2026 snapshot shows that entire-home Airbnb listings are unevenly distributed across London. Westminster, Kensington and Chelsea, and Camden together account for 30.4% of London’s 61,074 entire-home listings. 
 ```
 
-
-```{python}
-#| label: number of homes listed
-#| description: "Count the number of entire-home listings"
-#| output: False
-
-selected_columns = [
-      # Location
-    "latitude",
-    "longitude",
-    "neighbourhood_cleansed",
-
-    # Listing and host
-    "id",
-    "host_id",
-    "host_location",
-    "license",
-    "room_type",
-    "property_type",
-
-    # Price and estimated activity
-    "price",
-    "estimated_occupancy_l365d",
-    "estimated_revenue_l365d",
-
-    # Calendar availability
-    "availability_90",
-    "availability_365",
-]
-
-bnb_clean = bnb.loc[:, selected_columns].copy()
-
-bnb_clean = bnb_clean.assign(
-    price=lambda df: pd.to_numeric(
-        df["price"].astype("string").str.replace(r"[$£,]", "", regex=True),
-        errors="coerce",
-    ),
-    entire_home=lambda df: df["room_type"].eq("Entire home/apt"),
-)
-
-display(bnb_clean.head())
-
-
-# Check the selected columns and their missing values
-display(bnb_clean.head())
-display(bnb_clean.isna().sum().rename("missing_count").to_frame())
-```
 
 ```{python}
 #| label: borough-summary
@@ -416,9 +370,6 @@ The dwelling stock also differs geospatially and so we combine Airbnb listing co
 
 # This chunk loads and prepares the data. include: false means it runs
 # but shows nothing in the report, neither code nor output.
-
-import pandas as pd
-import geopandas as gpd
 
 # --- Table 100: dwelling stock (GOV.UK live tables on dwelling stock) ---
 # Page: https://www.gov.uk/government/statistical-data-sets/live-tables-on-dwelling-stock-including-vacants
@@ -1199,8 +1150,8 @@ Using the 17 September 2026 London snapshot, we apply Q2’s thresholds of at le
 #| include: false
 
 # ChatGPT assisted in revising this analysis and its explanation.
-from IPython.display import display
-q3_entire = ent.drop_duplicates("id").copy()
+# Listing IDs are unique (checked in `data-checks`), so no de-duplication is needed.
+q3_entire = ent.copy()
 
 q3_entire["host_homes"] = q3_entire["host_id"].map(hosts["n_entire"])
 q3_rows = []
@@ -1236,11 +1187,8 @@ For the map we use the three-home threshold. We count covered listings in the bo
 #| echo: false
 #| fig-cap: "Potentially covered entire-home Airbnb listings, September 2026. Each point represents one listing under the three-home threshold. Borough shading shows potentially covered listings per 1,000 dwellings."
 
-import geopandas as gpd
-import matplotlib.pyplot as plt
-
-# Apply Q2's three-home threshold to distinct entire-home listings.
-q3_entire = ent.drop_duplicates("id").copy()
+# Apply Q2's three-home threshold to entire-home listings.
+q3_entire = ent.copy()
 q3_entire["host_homes"] = q3_entire["host_id"].map(hosts["n_entire"])
 q3_affected = q3_entire.loc[q3_entire["host_homes"].ge(3)].copy()
 
