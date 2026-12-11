@@ -122,6 +122,8 @@ city = 'London'
 host = 'https://orca.casa.ucl.ac.uk'
 url  = f'{host}/~jreades/data/{ymd}-{city}-listings.csv.gz'
 file = f'{ymd}-{city}-listings.csv.gz'
+snapshot_iso = f'{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}'   # e.g. 2026-09-17, used in URLs
+STOCK_YEAR = "2025"   # Table 100 sheet used for dwellings (quoted in the text)
 ```
 
 ```{python}
@@ -278,6 +280,11 @@ borough_summary = (
 borough_summary["multi_host_listing_pct"] = (
     100 * borough_summary["multi_host_listings"] / borough_summary["listing_count"]
 )
+
+# Highest / lowest multi-listing share, quoted in the text below the maps
+mh_share = borough_summary.set_index("neighbourhood_cleansed")["multi_host_listing_pct"]
+mh_max_name, mh_max_pct = mh_share.idxmax(), f"{mh_share.max():.1f}%"
+mh_min_name, mh_min_pct = mh_share.idxmin(), f"{mh_share.min():.1f}%"
 ```
 
 ```{python}
@@ -287,7 +294,7 @@ borough_summary["multi_host_listing_pct"] = (
 
 boroughs_url = (
     "https://data.insideairbnb.com/united-kingdom/england/london/"
-    "2026-09-17/visualisations/neighbourhoods.geojson"
+    f"{snapshot_iso}/visualisations/neighbourhoods.geojson"
 )
 boroughs = gpd.read_file(boroughs_url)
 
@@ -301,8 +308,6 @@ london_map = boroughs.merge(
 
 expected = borough_summary["listing_count"].sum()
 mapped = london_map["listing_count"].sum()
-print(f"Listings represented on the map: {mapped:,.0f} / {expected:,.0f}")
-
 if mapped != expected:
     unmatched = set(borough_summary["neighbourhood_cleansed"]) - set(
         boroughs["neighbourhood"]
@@ -356,11 +361,11 @@ fig.savefig("london_airbnb_multi_listing_share.png", dpi=160, bbox_inches="tight
 plt.show()
 ```
 
-The share linked to multi-listing hosts also varies across boroughs, from 77.0% in Westminster to 30.6% in Hackney. These maps provide a starting point for the briefing. 
+The share linked to multi-listing hosts also varies across boroughs, from `{python} mh_max_pct` in `{python} mh_max_name` to `{python} mh_min_pct` in `{python} mh_min_name`. These maps provide a starting point for the briefing. 
 
 The dwelling stock also differs geospatially and so we combine Airbnb listing counts with borough-level dwelling estimates. 
 
-**Dwellings per borough**. The London Datastore has a dwelling stock estimates by local authority district, at 31st March dataset, which is data from DCLG Table 125. The national source is the GOV.UK dwelling stock live tables, and Live table 100 gives a tenure breakdown. The tenure table is a more relevant base for a rent-gap argument than all dwellings. We use the 2025 figures, the closest available to the Inside Airbnb snapshot.
+**Dwellings per borough**. The London Datastore has a dwelling stock estimates by local authority district, at 31st March dataset, which is data from DCLG Table 125. The national source is the GOV.UK dwelling stock live tables, and Live table 100 gives a tenure breakdown. The tenure table is a more relevant base for a rent-gap argument than all dwellings. We use the `{python} STOCK_YEAR` figures, the closest available to the Inside Airbnb snapshot.
 
 **Borough boundaries**. The GLA's London Boroughs dataset: Official Ordnance Survey polygons showing Borough boundaries and reference code to link to national statistics, under the Open Government Licence. 
 
@@ -376,7 +381,7 @@ The dwelling stock also differs geospatially and so we combine Airbnb listing co
 # If GOV.UK replaces the file, copy the new Table 100 link from that page.
 STOCK_URL  = ("https://assets.publishing.service.gov.uk/media/"
               "6a0dcbb05c3c79da61662e38/LiveTable100.ods")
-STOCK_YEAR = "2025"               # sheet for the year quoted in the text
+# STOCK_YEAR is set in the `file-location` chunk (it is quoted in the text above)
 
 stock_file = download(STOCK_URL, BASE / "data" / "LiveTable100.ods")
 
@@ -463,9 +468,15 @@ q1_over_ia = int(q1_active["estimated_occupancy_l365d"].gt(90).sum())
 # Our own estimate: nights = reviews / review rate x length of stay.
 # A guest cannot stay fewer nights than the host's minimum, so the
 # listing's minimum stay is used as a floor under the 3-night default.
-q1_stay = q1_active["minimum_nights_avg_ntm"].clip(lower=3)
+Q1_REVIEW_RATES = [0.3, 0.5, 0.72]   # quoted in the text and assumptions table
+Q1_CENTRAL_RATE = 0.5
+Q1_MIN_STAY     = 3                  # default nights per stay
+q1_rates_text = (", ".join(f"{r:.0%}" for r in Q1_REVIEW_RATES[:-1])
+                 + f" and {Q1_REVIEW_RATES[-1]:.0%}")       # "30%, 50% and 72%"
+
+q1_stay = q1_active["minimum_nights_avg_ntm"].clip(lower=Q1_MIN_STAY)
 q1_results = {}
-for rate in [0.3, 0.5, 0.72]:
+for rate in Q1_REVIEW_RATES:
     nights = (q1_active["number_of_reviews_ltm"] / rate * q1_stay).clip(upper=365)
     q1_results[rate] = int(nights.gt(90).sum())
 
@@ -529,7 +540,7 @@ q1_map.to_crs(27700).plot(
 )
 ax.set_title(f"Active entire-home listings per 1,000 dwellings\n{formattedDate}")
 ax.set_axis_off()
-footer(fig, "Dwellings: GOV.UK Live Table 100, 2025. Active = reviewed in last 12 months.")
+footer(fig, f"Dwellings: GOV.UK Live Table 100, {STOCK_YEAR}. Active = reviewed in last 12 months.")
 save(fig, "q1_per_1000_map.png")
 ```
 
@@ -546,7 +557,7 @@ The question of whether Airbnb is out of control is political, so we did not tre
 
 The law limits entire-home short lets to 90 nights a year without planning permission. Inside Airbnb's `estimated_occupancy_l365d` is its own estimate of nights booked in the last 365 days, the output of a review-based model that assumes about a 50% review rate and a 3-night stay, with minimum-night rules built in. On that estimate, `{python} f"{q1_over_ia:,}"` active entire homes exceed 90 nights.
 
-A guest cannot stay fewer nights than the host's minimum, so a home with a 7-night minimum should not be modelled with 3-night stays. We therefore use the listing's minimum stay as a floor. Inside Airbnb's data assumptions use 3 nights per booking where no public statements about average stays were made. We repeat the estimate at review rates of 30%, 50% and 72% (@tbl-q1-assumptions).
+A guest cannot stay fewer nights than the host's minimum, so a home with a 7-night minimum should not be modelled with 3-night stays. We therefore use the listing's minimum stay as a floor. Inside Airbnb's data assumptions use 3 nights per booking where no public statements about average stays were made. We repeat the estimate at review rates of `{python} q1_rates_text` (@tbl-q1-assumptions).
 
 ```{python}
 #| label: tbl-q1-filter
@@ -577,8 +588,8 @@ The highest rates are in `{python} q1_names_text`, led by `{python} f"{q1_top_ra
 
 | Assumption | Value used | Reason / source | If it's wrong |
 |------------------|------------------|------------------|------------------|
-| Review rate | 30%, 50% and 72% (50% central) | Inside Airbnb data assumptions (50%); \[source for 30% and 72%\] | A lower real rate means more homes over 90 nights |
-| Length of stay | 3 nights, or the listing's minimum if longer | Inside Airbnb data assumptions | Longer real stays mean more homes over 90 nights |
+| Review rate | `{python} q1_rates_text` (`{python} f"{Q1_CENTRAL_RATE:.0%}"` central) | Inside Airbnb data assumptions (50%); \[source for 30% and 72%\] | A lower real rate means more homes over 90 nights |
+| Length of stay | `{python} Q1_MIN_STAY` nights, or the listing's minimum if longer | Inside Airbnb data assumptions | Longer real stays mean more homes over 90 nights |
 
 : Assumptions used in Section 1 {#tbl-q1-assumptions}
 
@@ -676,7 +687,7 @@ ax.set_ylim(0, 90)
 ax.grid(axis="x", visible=False)
 ax.legend(loc="upper right")
 multi_share = 100 - t1.loc["1", "listings"]
-ax.set_title(f"8 in 10 hosts have one listing — but multi-listing hosts hold "
+ax.set_title(f"{t1.loc['1', 'hosts'] / 10:.0f} in 10 hosts have one listing — but multi-listing hosts hold "
              f"{multi_share:.0f}% of listings", loc="left")
 footer(fig, f"{N_HOST_ALL:,} hosts, {N_LIST:,} listings.")
 save(fig, "fig1_share_hosts_vs_listings.png")
@@ -822,7 +833,7 @@ ax.set_yticks(y, stage_names)
 ax.set_xlim(0, N_HOST_ALL * 1.25)
 ax.xaxis.set_major_formatter(mtick.StrMethodFormatter("{x:,.0f}"))
 ax.grid(axis="y", visible=False)
-ax.set_title("From 51,000 hosts to fewer than 1,000 high-intensity operators")
+ax.set_title(f"From {N_HOST_ALL:,} hosts to {vals[-1]:,} high-intensity operators")
 footer(fig, "Stages are nested. Active = reviewed in last 12 months.")
 save(fig, "fig5_funnel.png")
 
@@ -1048,6 +1059,8 @@ v2, v3 = rev_summary.iloc[0], rev_summary.iloc[1]
 rev_sorted = hosts_rev.loc[hosts_rev["rev_imputed"] > 0, "rev_imputed"].sort_values(ascending=False)
 top10_rev = rev_sorted.head(int(len(rev_sorted) * 0.10)).sum() / rev_sorted.sum() * 100
 bor_desc = bor.sort_values("share", ascending=False)
+# How much imputing missing prices moves the revenue shares (percentage points)
+imp_diff = max(abs(v["% of revenue (imputed)"] - v["% of revenue (observed)"]) for v in (v2, v3))
 
 K = dict(
     n_hosts=num(N_HOST_ALL), n_list=num(N_LIST), n_ent=num(N_ENT),
@@ -1070,6 +1083,7 @@ K = dict(
     b2=bor_desc.index[1], b2p=pct(bor_desc["share"].iloc[1]),
     bl=bor_desc.index[-1], blp=pct(bor_desc["share"].iloc[-1]),
     ldn_pro=pct(london),
+    imp_diff=f"{imp_diff:.1f}",
 )
 ```
 
@@ -1126,7 +1140,7 @@ Size, however, is a poor guide to earnings. The 20 largest accounts list `{pytho
 
 ![The 20 largest accounts: listings and estimated revenue](data/clean/fig6_top20_hosts_revenue.png){#fig-top20 width=85%}
 
-It is important to note that revenue is estimated: the quoted nightly price multiplied by estimated nights booked. `{python} K["no_price"]` of listings have no price; we fill these with the borough and room-type median, which changes the headline shares by about one percentage point.
+It is important to note that revenue is estimated: the quoted nightly price multiplied by estimated nights booked. `{python} K["no_price"]` of listings have no price; we fill these with the borough and room-type median, which changes the headline revenue shares by at most `{python} K["imp_diff"]` percentage points.
 :::
 
 ### What a host ID cannot tell us
@@ -1142,7 +1156,7 @@ Counting accounts will **overstate** professional landlords where large accounts
 
 ### How many listings could fall within scope?
 
-Using the 17 September 2026 London snapshot, we apply Q2’s thresholds of at least two or at least three distinct entire-home listings per account. Our main estimate counts only entire-home listings from qualifying accounts. The final column shows the count across all room types.
+Using the `{python} formattedDate` London snapshot, we apply Q2’s thresholds of at least two or at least three distinct entire-home listings per account. Our main estimate counts only entire-home listings from qualifying accounts. The final column shows the count across all room types.
 
 ```{python}
 #| label: q3-reach-calculation
@@ -1168,19 +1182,30 @@ for threshold in (2, 3):
 
 q3_reach = pd.DataFrame(q3_rows)
 
+# Numbers quoted in the Section 3 text (num / pct come from `briefing-numbers`)
+q3_by_t = q3_reach.set_index("Minimum entire homes per host")
+Q3 = dict(
+    list2=num(q3_by_t.loc[2, "Entire-home listings"]),
+    list3=num(q3_by_t.loc[3, "Entire-home listings"]),
+    hosts3=num(q3_by_t.loc[3, "Host accounts"]),
+    share3=pct(q3_by_t.loc[3, "Share of entire-home listings (%)"], 1),
+    all3=num(q3_by_t.loc[3, "All room types"]),
+    gap=num(q3_by_t.loc[2, "Entire-home listings"] - q3_by_t.loc[3, "Entire-home listings"]),
+)
+
 #display(q3_reach.round(1))
 
 ```
 
-Under the "Two-home threshold" threshold, 32,180 "entire-home listings" could fall within the scope of regulation.
+Under the "Two-home threshold" threshold, `{python} Q3["list2"]` "entire-home listings" could fall within the scope of regulation.
 
-The "Three-home threshold." threshold could encompass 27,388 "entire-home listings," linked to 2,765 host accounts, representing 44.8% of all "entire-home listings" in London. If all listing types are included, the figure becomes 29,880.
+The "Three-home threshold." threshold could encompass `{python} Q3["list3"]` "entire-home listings," linked to `{python} Q3["hosts3"]` host accounts, representing `{python} Q3["share3"]` of all "entire-home listings" in London. If all listing types are included, the figure becomes `{python} Q3["all3"]`.
 
-The difference between these two options is 4,792 listings.
+The difference between these two options is `{python} Q3["gap"]` listings.
 
 ### Where would registration be concentrated?
 
-For the map we use the three-home threshold. We count covered listings in the borough where each listing is located. Dividing this count by the 2025 dwelling stock from Q1 gives **potentially covered listings per 1,000 dwellings**. Counts indicate the potential volume of registrations. The rate shows how large that volume is relative to each borough’s housing stock. Q1 uses listings reviewed in the last year for its activity comparison. Here the registration scenario includes all entire-home listings linked to qualifying accounts, including those without a recent review.
+For the map we use the three-home threshold. We count covered listings in the borough where each listing is located. Dividing this count by the `{python} STOCK_YEAR` dwelling stock from Q1 gives **potentially covered listings per 1,000 dwellings**. Counts indicate the potential volume of registrations. The rate shows how large that volume is relative to each borough’s housing stock. Q1 uses listings reviewed in the last year for its activity comparison. Here the registration scenario includes all entire-home listings linked to qualifying accounts, including those without a recent review.
 
 ```{python}
 #| label: fig-q3-map
@@ -1214,6 +1239,15 @@ assert q3_boroughs["dwellings"].gt(0).all()
 
 q3_boroughs["covered_per_1000"] = (
     1000 * q3_boroughs["covered_listings"] / q3_boroughs["dwellings"]
+)
+
+# Largest volume and highest rate, quoted in the text below the map
+q3_top_vol = q3_boroughs.loc[q3_boroughs["covered_listings"].idxmax()]
+q3_top_rate = q3_boroughs.loc[q3_boroughs["covered_per_1000"].idxmax()]
+Q3.update(
+    vol_name=q3_top_vol["borough"], vol_n=num(q3_top_vol["covered_listings"]),
+    rate_name=q3_top_rate["borough"], rate=f"{q3_top_rate['covered_per_1000']:.1f}",
+    rate_n=num(q3_top_rate["covered_listings"]),
 )
 
 q3_background = boroughs.merge(
@@ -1267,7 +1301,7 @@ ax.set_axis_off()
 plt.show()
 ```
 
-Westminster has the largest potential registration volume (6,154 listings). The City of London has the highest count relative to its housing stock (51.9 per 1,000 dwellings), with 403 listings in total. These figures come from the borough summary. The map shows the locations of individual listings.
+`{python} Q3["vol_name"]` has the largest potential registration volume (`{python} Q3["vol_n"]` listings). `{python} Q3["rate_name"]` has the highest count relative to its housing stock (`{python} Q3["rate"]` per 1,000 dwellings), with `{python} Q3["rate_n"]` listings in total. These figures come from the borough summary. The map shows the locations of individual listings.
 
 ### How does the potential Council Tax burden vary by borough?
 
@@ -1305,6 +1339,20 @@ q3_tax_summary = q3_positive.groupby("borough", as_index=False).agg(
     median_premium_pct=("premium_pct", "median"),
     listings=("id", "size"),
 )
+
+# Extremes quoted in the text below the figure
+def _q3_row(col, how):
+    i = q3_tax_summary[col].idxmax() if how == "max" else q3_tax_summary[col].idxmin()
+    return q3_tax_summary.loc[i]
+_rev_top, _band_low = _q3_row("median_revenue", "max"), _q3_row("band_d", "min")
+_prem_low, _prem_high = _q3_row("median_premium_pct", "min"), _q3_row("median_premium_pct", "max")
+Q3.update(
+    rev_top_name=_rev_top["borough"], rev_top=f"£{_rev_top['median_revenue']:,.0f}",
+    band_low_name=_band_low["borough"], band_low=f"£{_band_low['band_d']:,.0f}",
+    prem_low_name=_prem_low["borough"], prem_low=f"{_prem_low['median_premium_pct']:.1f}%",
+    prem_high_name=_prem_high["borough"], prem_high=f"{_prem_high['median_premium_pct']:.1f}%",
+)
+
 q3_tax_map = boroughs.merge(
     q3_tax_summary, left_on="neighbourhood", right_on="borough",
     how="inner", validate="one_to_one",
@@ -1367,7 +1415,7 @@ plt.show()
 
 
 ```
-Westminster had the highest median estimated gross revenue (£25,024), while Wandsworth had the lowest Band D bill (£1,028). Under the illustrative premium, the median charge was 4.2% of estimated gross revenue in Westminster and 54.0% in Havering.
+`{python} Q3["rev_top_name"]` had the highest median estimated gross revenue (`{python} Q3["rev_top"]`), while `{python} Q3["band_low_name"]` had the lowest Band D bill (`{python} Q3["band_low"]`). Under the illustrative premium, the median charge was `{python} Q3["prem_low"]` of estimated gross revenue in `{python} Q3["prem_low_name"]` and `{python} Q3["prem_high"]` in `{python} Q3["prem_high_name"]`.
 
 ```{python}
 #| label: q3-tax-findings
@@ -1386,17 +1434,19 @@ simulated = []
 for _ in range(999):
     shuffled = rng.permutation(centered)
     simulated.append(factor * (shuffled @ weights @ shuffled))
-q3_moran_p = (1 + np.count_nonzero(np.asarray(simulated) >= q3_moran)) / 1000
+q3_moran_p = (1 + np.count_nonzero(np.asarray(simulated) >= q3_moran)) / (len(simulated) + 1)
 
-print(f"Areas included: {len(values)}")
-print(f"Neighbour pairs: {int(weights.sum() / 2)}")
-print(f"Global Moran's I: {q3_moran:.2f}")
-print(f"One-sided permutation p-value: {q3_moran_p:.3f} ({len(simulated)} permutations)")
+Q3.update(
+    n_areas=num(len(values)), n_perm=num(len(simulated)),
+    moran=f"{q3_moran:.2f}", moran_p=f"{q3_moran_p:.3f}",
+    rho=f"{q3_tax_rho:.2f}".replace("-", "−"),          # typographic minus
+    rho_dir="lower" if q3_tax_rho < 0 else "higher",    # direction follows the sign
+)
 
 ```
-Under the illustrative Band D premium, neighbouring boroughs tended to have similar estimated burdens (Global Moran’s I = 0.35, one-sided permutation p = 0.003). The geographic pattern suggests that the same premium rule could produce different financial pressures across London.
+Under the illustrative Band D premium, neighbouring boroughs tended to have similar estimated burdens (Global Moran’s I = `{python} Q3["moran"]`, one-sided permutation p = `{python} Q3["moran_p"]`). The geographic pattern suggests that the same premium rule could produce different financial pressures across London.
 
-Across the 33 areas, higher median estimated revenue was associated with lower Band D bills (Spearman’s ρ = −0.44). Boroughs with similar estimated burdens tended to be neighbours (Global Moran’s I = 0.35, one-sided permutation p = 0.003, 999 permutations).
+Across the `{python} Q3["n_areas"]` areas, higher median estimated revenue was associated with `{python} Q3["rho_dir"]` Band D bills (Spearman’s ρ = `{python} Q3["rho"]`). Boroughs with similar estimated burdens tended to be neighbours (Global Moran’s I = `{python} Q3["moran"]`, one-sided permutation p = `{python} Q3["moran_p"]`, `{python} Q3["n_perm"]` permutations).
 
 The map shows where an illustrative premium would be large relative to gross revenue. It cannot establish which neighbourhoods contain statistically significant clusters, how many hosts would exit, or how much housing would return to long-term rental.
 
